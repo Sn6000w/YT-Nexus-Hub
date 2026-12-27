@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title Instalator YT Nexus Hub v3.7.0
+title Instalator YT Nexus Hub v3.7.5
 
 set "APP_DIR=%LocalAppData%\YT Nexus Hub"
 set "SRC_EXE=%~dp0build\YT_Nexus_Hub.exe"
-set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v3.7.0.ahk"
+set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v3.7.5.ahk"
 set "SRC_ICO=%~dp0yt_nexus.ico"
 set "FOLDER_NAME=YT Nexus Updates"
 set "UPDATE_DIR=%USERPROFILE%\Downloads\%FOLDER_NAME%"
@@ -18,7 +18,7 @@ for /f "tokens=2*" %%A in ('reg query "%REG_KEY%" /v "FolderAktualizacji" 2^>nul
 echo "%UPDATE_DIR%" | findstr /I "Python" >nul 2>&1 && set "UPDATE_DIR=%DEFAULT_UPDATE_DIR%"
 
 echo ============================================================
-echo   Instalator YT Nexus Hub v3.7.0
+echo   Instalator YT Nexus Hub v3.7.5
 echo ============================================================
 echo.
 
@@ -117,7 +117,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [OK] YT Nexus Hub v3.7.0 zostal zainstalowany w:
+echo [OK] YT Nexus Hub v3.7.5 zostal zainstalowany w:
 echo      %APP_DIR%
 echo [OK] Pulpit zostal wyczyszczony - zostal jeden czysty skrot YT Nexus Hub z ikona.
 echo.
