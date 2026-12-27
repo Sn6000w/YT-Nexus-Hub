@@ -1,0 +1,7 @@
+{
+  "version": "3.7.0",
+  "tag": "v3.7.0",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.3.7.0.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v3.7.0.ahk",
+  "changelog": "v3.7.0: Naprawiono cytowanie sciezek ze spacjami w Start-Process (Zainstaluj_YT_Nexus.bat oraz migracja/auto-update w AHK), dodano metadane ;@Ahk2Exe-SetVersion i zabezpieczenie przed falszywym pomijaniem aktualizacji .exe (2.0.x), bezpieczna kompilacje do pliku tymczasowego, poprawiono samousuwanie folderu w Odinstaluj_YT_Nexus.bat, wyszukiwanie ISCC.exe w rejestrze, bledne nawiasy w Publikuj_Update_GitHub.bat oraz podpieto realne repozytorium Sn6000w/YT-Nexus-Hub."
+}

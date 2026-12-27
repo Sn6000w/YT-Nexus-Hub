@@ -1,0 +1,6 @@
+build/
+Output/
+*.exe
+*.tmp
+*.log
+.nexus_core.ahk
