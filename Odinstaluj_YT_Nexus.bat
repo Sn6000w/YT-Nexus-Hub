@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title Odinstalowywanie YT Nexus Hub v3.8.0
+title Odinstalowywanie YT Nexus Hub v3.8.5
 
 echo Zamykanie YT Nexus Hub...
 taskkill /F /IM YT_Nexus_Hub.exe >nul 2>&1

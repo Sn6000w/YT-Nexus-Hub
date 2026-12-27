@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 3.8.0.0
-;@Ahk2Exe-SetProductVersion 3.8.0.0
+;@Ahk2Exe-SetVersion 3.8.5.0
+;@Ahk2Exe-SetProductVersion 3.8.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "3.8.0"
+APP_VERSION := "3.8.5"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -5350,8 +5350,12 @@ WczytajUstawienia() {
     try regRepo := Trim(RegRead(regUstawienia, "GithubRepo"))
     if (regRepo != "") {
         normR := NormalizujRepoGitHub(regRepo)
-        if (normR != "")
+        if (normR != "" && StrLower(normR) = "yt-nexus-hub/yt-nexus-hub") {
+            optGithubRepo := "Sn6000w/YT-Nexus-Hub"
+            try RegWrite(optGithubRepo, "REG_SZ", regUstawienia, "GithubRepo")
+        } else if (normR != "") {
             optGithubRepo := normR
+        }
     }
 
     try oknoZmaksymalizowane := (Integer(RegRead(regUstawienia, "WinMax")) = 1)
@@ -10398,17 +10402,32 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                 LogujZdarzenie("WARN", "Nie udało się rozpakować paczki v" nowaWersja " (może jeszcze się pobiera)")
                 return "retry"
             }
-            Loop Files, tempDir "\*.ahk", "R" {
-                if InStr(StrLower(A_LoopFileName), "nexus") {
-                    nowyAhk := A_LoopFileFullPath
-                    break
+            znajdzPlikiPaczki() {
+                nowyAhk := ""
+                nowyExe := ""
+                Loop Files, tempDir "\*.ahk", "R" {
+                    if InStr(StrLower(A_LoopFileName), "nexus") {
+                        nowyAhk := A_LoopFileFullPath
+                        break
+                    }
+                }
+                Loop Files, tempDir "\*.exe", "R" {
+                    if (InStr(StrLower(A_LoopFileName), "nexus") && !InStr(StrLower(A_LoopFileName), "setup")) {
+                        nowyExe := A_LoopFileFullPath
+                        break
+                    }
                 }
             }
-            Loop Files, tempDir "\*.exe", "R" {
-                if (InStr(StrLower(A_LoopFileName), "nexus") && !InStr(StrLower(A_LoopFileName), "setup")) {
-                    nowyExe := A_LoopFileFullPath
-                    break
-                }
+            znajdzPlikiPaczki()
+            if (nowyExe = "" && nowyAhk = "") {
+                Sleep 180
+                znajdzPlikiPaczki()
+            }
+            if (nowyExe = "" && nowyAhk = "") {
+                psCmd := "Expand-Archive -LiteralPath '" StrReplace(sciezkaPliku, "'", "''") "' -DestinationPath '" StrReplace(tempDir, "'", "''") "' -Force"
+                try RunWait('powershell.exe -NoProfile -Command "' psCmd '"', , "Min")
+                Sleep 150
+                znajdzPlikiPaczki()
             }
         } else {
             try DirDelete(tempDir, true)
@@ -10442,7 +10461,10 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 
         if (nowyExe = "" && (nowyAhk = "" || !FileExist(nowyAhk))) {
             try DirDelete(tempDir, true)
-            LogujZdarzenie("WARN", "Wykryto paczkę v" nowaWersja ", ale brak pliku aplikacji w środku")
+            cntWyp := 0
+            Loop Files, tempDir "\*.*", "R"
+                cntWyp += 1
+            LogujZdarzenie("WARN", "Wykryto paczkę v" nowaWersja ", ale brak pliku aplikacji po rozpakowaniu (plików: " cntWyp ") — sprawdź kwarantannę antywirusa lub uruchom ponownie")
             return "skip"
         }
 
@@ -11155,7 +11177,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.8.0 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.8.5 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista

@@ -4,6 +4,9 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v3.8.5 — 2026-12-27
+- **Automatyczna naprawa starego adresu repozytorium GitHub** — po aktualizacji ze starszej wersji (np. v3.6.5) aplikacja sama podmienia zapisany wcześniej stary adres w rejestrze na `Sn6000w/YT-Nexus-Hub`, dzięki czemu sprawdzanie aktualizacji na GitHubie działa od razu bez błędu `HTTP 404`.
+- **Pewniejsze rozpakowywanie aktualizacji ZIP** — dodano ponowienie skanowania i awaryjne rozpakowywanie oraz dokładniejszy komunikat w razie ingerencji antywirusa.
 ## v3.8.0 — 2026-12-27
 - **Uproszczony i czytelny instalator oraz deinstalator** — usunięto ukryte polecenia PowerShell i ukrywanie plików, aby zmniejszyć ryzyko fałszywych alarmów ze strony programów antywirusowych.
 - **Szybsze i prostsze aktualizacje** — rozpakowywanie paczek ZIP używa teraz wbudowanego w Windows narzędzia `tar.exe`, a skróty tworzone są bezpośrednio przez aplikację.

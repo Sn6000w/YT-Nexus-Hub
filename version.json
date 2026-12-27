@@ -1,7 +1,7 @@
 {
-  "version": "3.8.0",
-  "tag": "v3.8.0",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.3.8.0.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v3.8.0.ahk",
-  "changelog": "Wydanie v3.8.0: uproszczono instalator, deinstalator oraz mechanizm aktualizacji (czysty Batch + wbudowane tar.exe, bez ukrytych skryptow PowerShell i bez ukrywania plikow), a strona projektu na GitHubie zostala napisana pod uzytkownika z nowym banerem i dzialajacymi ikonami."
+  "version": "3.8.5",
+  "tag": "v3.8.5",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.3.8.5.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v3.8.5.ahk",
+  "changelog": "Wydanie v3.8.5: automatyczna migracja starego adresu repozytorium GitHub w rejestrze (usuwa blad HTTP 404 przy przejsciu z v3.6.5) oraz pewniejsze rozpakowywanie aktualizacji ZIP z dokladniejszym komunikatem diagnostycznym."
 }
