@@ -4,23 +4,26 @@
 
 <br/><br/>
 
-[![Najnowsza wersja](https://img.shields.io/github/v/release/Sn6000w/YT-Nexus-Hub?style=for-the-badge&color=EC4899&label=Wersja)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
-[![Pobrania](https://img.shields.io/github/downloads/Sn6000w/YT-Nexus-Hub/total?style=for-the-badge&color=22D3EE&label=Pobran)](https://github.com/Sn6000w/YT-Nexus-Hub/releases)
-[![Licencja](https://img.shields.io/github/license/Sn6000w/YT-Nexus-Hub?style=for-the-badge&color=34D399&label=Licencja)](LICENSE)
-[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
-[![AutoHotkey v2](https://img.shields.io/badge/AutoHotkey-v2.0-334455?style=for-the-badge&logo=autohotkey&logoColor=white)](https://www.autohotkey.com/)
-[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-8B5CF6?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v3.8.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
+<a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
+<a href="LICENSE"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/license.png" alt="Licencja MIT" height="32"/></a>
 
-<br/>
+<br/><br/>
 
 **Lekki, szybki i nowoczesny hub skrótów oraz automatyzacji przeglądarek dla Windows.**<br/>
 Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy moment YouTube albo blokuje komputer z wyciszeniem dźwięku.
 
 <br/>
 
-[**POBIERZ NAJNOWSZĄ WERSJĘ (v3.8.0)**](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
-&nbsp;&nbsp;•&nbsp;&nbsp;
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/download-btn.png" alt="Pobierz najnowszą wersję" height="48"/></a>
+
+<br/>
+
 [Lista zmian](CHANGELOG.md)
+&nbsp;&nbsp;•&nbsp;&nbsp;
+[Wszystkie wydania](https://github.com/Sn6000w/YT-Nexus-Hub/releases)
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [Zgłoś problem](https://github.com/Sn6000w/YT-Nexus-Hub/issues)
 
