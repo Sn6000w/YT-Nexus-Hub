@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 3.7.5.0
-;@Ahk2Exe-SetProductVersion 3.7.5.0
+;@Ahk2Exe-SetVersion 3.8.0.0
+;@Ahk2Exe-SetProductVersion 3.8.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "3.7.5"
+APP_VERSION := "3.8.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -19,11 +19,14 @@ APP_TITLE := "YT Nexus Hub v" APP_VERSION
 ; ============================================================
 startWTray := false
 startZReload := false
+startZInstall := false
 for arg in A_Args {
     if (arg = "/tray" || arg = "-tray")
         startWTray := true
     else if (arg = "/reload" || arg = "-reload")
         startZReload := true
+    else if (arg = "/install" || arg = "-install")
+        startZInstall := true
 }
 
 if A_IsCompiled && UruchomNowszySkryptJesliIstnieje() {
@@ -312,6 +315,10 @@ if (!optZapamietajStan && !startZReload) {
     aktywnyL := false
 }
 
+if startZInstall {
+    NaprawSkrotyAplikacji()
+    PosprzatajSmieciPoUpdate()
+}
 SynchronizujAutostart()
 A_IconHidden := false
 
@@ -9073,22 +9080,55 @@ CzyFolderZapisywalny(kat) {
     return false
 }
 
-KodujBase64UTF16(tekst) {
-    bajty := StrPut(tekst, "UTF-16") - 2
-    if (bajty <= 0)
-        return ""
-    buf := Buffer(bajty + 2, 0)
-    StrPut(tekst, buf, "UTF-16")
-    outLen := 0
-    ; CRYPT_STRING_BASE64 (0x1) | CRYPT_STRING_NOCRLF (0x40000000) = 0x40000001
-    if !DllCall("crypt32\CryptBinaryToStringW", "ptr", buf, "uint", bajty, "uint", 0x40000001, "ptr", 0, "uint*", &outLen)
-        return ""
-    outBuf := Buffer(outLen * 2, 0)
-    if !DllCall("crypt32\CryptBinaryToStringW", "ptr", buf, "uint", bajty, "uint", 0x40000001, "ptr", outBuf, "uint*", &outLen)
-        return ""
-    return StrGet(outBuf, "UTF-16")
+UtworzSkrotyAplikacji(celExe, celKat, argSkrot := "", czyAutostart := -1) {
+    global optAutostart
+    FileCreateShortcut(celExe, A_Desktop "\YT Nexus Hub.lnk", celKat, argSkrot, "YT Nexus Hub", celExe)
+    smDir := A_Programs "\YT Nexus Hub"
+    DirCreate(smDir)
+    FileCreateShortcut(celExe, smDir "\YT Nexus Hub.lnk", celKat, argSkrot, "YT Nexus Hub", celExe)
+    if (czyAutostart = -1)
+        czyAutostart := optAutostart ? 1 : 0
+    stLnk := A_Startup "\YT_Nexus_Hub.lnk"
+    if (czyAutostart = 1) {
+        stArg := (argSkrot != "") ? (argSkrot " /tray") : "/tray"
+        FileCreateShortcut(celExe, stLnk, celKat, stArg, "YT Nexus Hub", celExe)
+    } else if FileExist(stLnk) {
+        try FileDelete(stLnk)
+    }
+    try DllCall("shell32\SHChangeNotify", "int", 0x08000000, "uint", 0, "ptr", 0, "ptr", 0)
 }
 
+UruchomSkryptCleanupBat(komendy, mojPid := 0) {
+    batPath := A_Temp "\YT_Nexus_Apply_" A_TickCount ".bat"
+    linie := "@echo off`r`nchcp 65001 >nul`r`nsetlocal DisableDelayedExpansion`r`n"
+    if (mojPid > 0) {
+        linie .= "set /a _W=0`r`n"
+        linie .= ":wait_pid`r`n"
+        linie .= "tasklist /NH /FI `"PID eq " mojPid "`" /FO CSV 2>nul | findstr /C:`"\`"" mojPid "\`"`" >nul`r`n"
+        linie .= "if errorlevel 1 goto :run_cmd`r`n"
+        linie .= "set /a _W+=1`r`n"
+        linie .= "if %_W% GEQ 20 goto :run_cmd`r`n"
+        linie .= "ping -n 2 127.0.0.1 >nul`r`n"
+        linie .= "goto :wait_pid`r`n"
+        linie .= ":run_cmd`r`n"
+        linie .= "ping -n 2 127.0.0.1 >nul`r`n"
+    }
+    for cmdLine in komendy {
+        linie .= cmdLine "`r`n"
+    }
+    linie .= "(goto) 2>nul & del /F /Q `"%~f0`" >nul 2>&1`r`n"
+    f := FileOpen(batPath, "w", "UTF-8-RAW")
+    if !f
+        return false
+    f.Write(linie)
+    f.Close()
+    try {
+        Run('cmd.exe /c "' batPath '"', , "Min")
+        return true
+    }
+    try FileDelete(batPath)
+    return false
+}
 NaprawSkrotyAplikacji() {
     global optAutostart
     hostExe := PobierzSciezkeHostExe()
@@ -9150,19 +9190,16 @@ OdinstalujAplikacjeZGUI() {
     hostExe := PobierzSciezkeHostExe()
     mojPid := ProcessExist()
 
-    ps := "try { Wait-Process -Id " mojPid " -Timeout 10 -ErrorAction SilentlyContinue } catch {}; Start-Sleep -Milliseconds 300; "
-    if DirExist(appDir) {
-        ps .= "Remove-Item -LiteralPath '" StrReplace(appDir, "'", "''") "' -Recurse -Force -ErrorAction SilentlyContinue; "
-    }
+    cmds := []
+    if DirExist(appDir)
+        cmds.Push('rmdir /S /Q "' appDir '" >nul 2>&1')
     if (hostExe != "") {
         SplitPath(hostExe, , &hostDir)
-        if (StrLower(hostDir) != StrLower(appDir) && InStr(StrLower(hostDir), "yt nexus"))
-            ps .= "Remove-Item -LiteralPath '" StrReplace(hostDir, "'", "''") "' -Recurse -Force -ErrorAction SilentlyContinue; "
+        if (StrLower(hostDir) != StrLower(appDir) && InStr(StrLower(hostDir), "yt nexus") && DirExist(hostDir))
+            cmds.Push('rmdir /S /Q "' hostDir '" >nul 2>&1')
     }
-    enc := KodujBase64UTF16(ps)
-    if (enc != "")
-        try Run('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand ' enc, , "Hide")
-
+    if (cmds.Length > 0)
+        UruchomSkryptCleanupBat(cmds, mojPid)
     try okno.Hide()
     A_IconHidden := true
     ExitApp()
@@ -9203,11 +9240,9 @@ MigrujZPulituJesliTrzeba() {
     celCore := appDir "\.nexus_core.ahk"
     try DirCreate(appDir)
 
-    psQ := (s) => "'" StrReplace(s, "'", "''") "'"
     mojPid := ProcessExist()
     extraStartArg := startWTray ? " /tray" : ""
-    ps := "try { Wait-Process -Id " mojPid " -Timeout 12 -ErrorAction SilentlyContinue } catch {}; Start-Sleep -Milliseconds 250; "
-    ps .= "New-Item -ItemType Directory -Force -Path " psQ(appDir) " | Out-Null; "
+    cmds := []
 
     tempDir := ""
     zbudowanoExe := false
@@ -9224,66 +9259,55 @@ MigrujZPulituJesliTrzeba() {
                 cmdComp .= ' /base "' ahkBase '"'
             if (ikonaPath != "" && FileExist(ikonaPath))
                 cmdComp .= ' /icon "' ikonaPath '"'
-            try RunWait(cmdComp, , "Hide")
+            try RunWait(cmdComp, , "Min")
             if FileExist(tempExe) {
-                ps .= "Copy-Item -LiteralPath " psQ(tempExe) " -Destination " psQ(celExe) " -Force; "
-                ps .= "Remove-Item -LiteralPath " psQ(celCore) "," psQ(appDir "\YT_Nexus_Hub.ahk") " -Force -ErrorAction SilentlyContinue; "
-                zbudowanoExe := true
+                try FileCopy(tempExe, celExe, true)
+                try FileSetAttrib("-HS", celCore)
+                try FileDelete(celCore)
+                try FileDelete(appDir "\YT_Nexus_Hub.ahk")
+                zbudowanoExe := FileExist(celExe) != ""
             }
         }
     }
 
     if !zbudowanoExe {
-        ps .= "Copy-Item -LiteralPath " psQ(hostExe) " -Destination " psQ(celExe) " -Force; "
+        try FileCopy(hostExe, celExe, true)
         if (!A_IsCompiled && FileExist(A_ScriptFullPath)) {
-            ps .= "if (Test-Path -LiteralPath " psQ(celCore) ") { attrib -h -s " psQ(celCore) " 2>$null }; "
-            ps .= "Copy-Item -LiteralPath " psQ(A_ScriptFullPath) " -Destination " psQ(celCore) " -Force; "
-            ps .= "attrib +h " psQ(celCore) " 2>$null; "
+            if FileExist(celCore)
+                try FileSetAttrib("-HS", celCore)
+            try FileCopy(A_ScriptFullPath, celCore, true)
         }
     }
 
-    ; Usuń luźne pliki z Pulpitu / Pobranych (z pętlą ponowień) dopiero po potwierdzeniu skopiowania EXE do %LocalAppData%\YT Nexus Hub
-    ps .= "if (Test-Path -LiteralPath " psQ(celExe) ") { "
-    ps .= "Remove-Item -LiteralPath " psQ(hostDir "\YT_Nexus_Hub.ahk") "," psQ(hostDir "\.nexus_core.ahk") " -Force -ErrorAction SilentlyContinue; "
-    if (!A_IsCompiled && StrLower(A_ScriptDir) = StrLower(hostDir))
-        ps .= "Remove-Item -LiteralPath " psQ(A_ScriptFullPath) " -Force -ErrorAction SilentlyContinue; "
-    ps .= "for ($r=0; $r -lt 10; $r++) { if (-not (Test-Path -LiteralPath " psQ(hostExe) ")) { break }; try { Remove-Item -LiteralPath " psQ(hostExe) " -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 300 } }; "
-
-    ; Utwórz czyste skróty .lnk na Pulpicie, w Menu Start i (jeśli włączony) w Autostarcie
-    czyTrybScript := (!A_IsCompiled && !zbudowanoExe)
-    ps .= "$ws = New-Object -ComObject WScript.Shell; $q = [char]34; "
-    if czyTrybScript {
-        ps .= "$argBase = '/script ' + $q + " psQ(celCore) " + $q; "
-        ps .= "$argTray = $argBase + ' /tray'; "
-    } else {
-        ps .= "$argBase = ''; $argTray = '/tray'; "
-    }
-    ps .= "$mk = { param($p, $a) $sc = $ws.CreateShortcut($p); $sc.TargetPath = " psQ(celExe) "; $sc.Arguments = $a; $sc.WorkingDirectory = " psQ(appDir) "; $sc.IconLocation = " psQ(celExe) " + ',0'; $sc.Save() }; "
-    ps .= "& $mk ([Environment]::GetFolderPath('Desktop') + '\YT Nexus Hub.lnk') $argBase; "
-    ps .= "$sm = [Environment]::GetFolderPath('Programs') + '\YT Nexus Hub'; New-Item -ItemType Directory -Force -Path $sm | Out-Null; "
-    ps .= "& $mk ($sm + '\YT Nexus Hub.lnk') $argBase; "
-    ps .= "$autoV = 1; try { $rv = (Get-ItemProperty -Path 'HKCU:\Software\YT_Nexus_Hub' -Name 'Autostart' -ErrorAction SilentlyContinue).Autostart; if ($null -ne $rv) { $autoV = [int]$rv } } catch {}; "
-    ps .= "$stLnk = [Environment]::GetFolderPath('Startup') + '\YT_Nexus_Hub.lnk'; "
-    ps .= "if ($autoV -eq 1) { & $mk $stLnk $argTray } else { Remove-Item -LiteralPath $stLnk -Force -ErrorAction SilentlyContinue }; "
-    ps .= "try { Start-Process -FilePath 'ie4uinit.exe' -ArgumentList '-show' -WindowStyle Hidden -ErrorAction SilentlyContinue } catch {}; "
-
-    if czyTrybScript
-        ps .= "Start-Process -FilePath " psQ(celExe) " -ArgumentList ('/script ' + $q + " psQ(celCore) " + $q + ' /reload" extraStartArg "'); "
-    else
-        ps .= "Start-Process -FilePath " psQ(celExe) " -ArgumentList '/reload" extraStartArg "'; "
-    ps .= "}; "
-
-    if (tempDir != "")
-        ps .= "Start-Sleep -Milliseconds 400; Remove-Item -LiteralPath " psQ(tempDir) " -Recurse -Force -ErrorAction SilentlyContinue"
-
-    encMig := KodujBase64UTF16(ps)
-    if (encMig = "")
+    if !FileExist(celExe)
         return false
-    try {
-        Run('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand ' encMig, , "Hide")
-        return true
-    }
-    return false
+
+    czyTrybScript := (!A_IsCompiled && !zbudowanoExe)
+    argBase := czyTrybScript ? ('/script "' celCore '"') : ""
+    try UtworzSkrotyAplikacji(celExe, appDir, argBase, -1)
+
+    cmds.Push('del /F /Q "' hostDir '\YT_Nexus_Hub.ahk" >nul 2>&1')
+    cmds.Push('del /F /Q "' hostDir '\.nexus_core.ahk" >nul 2>&1')
+    if (!A_IsCompiled && StrLower(A_ScriptDir) = StrLower(hostDir))
+        cmds.Push('del /F /Q "' A_ScriptFullPath '" >nul 2>&1')
+    cmds.Push('set /a _R=0')
+    cmds.Push(':mig_wait')
+    cmds.Push('if not exist "' hostExe '" goto :mig_done')
+    cmds.Push('del /F /Q "' hostExe '" >nul 2>&1')
+    cmds.Push('if not exist "' hostExe '" goto :mig_done')
+    cmds.Push('set /a _R+=1')
+    cmds.Push('if %_R% GEQ 10 goto :mig_done')
+    cmds.Push('ping -n 2 127.0.0.1 >nul')
+    cmds.Push('goto :mig_wait')
+    cmds.Push(':mig_done')
+    if czyTrybScript
+        cmds.Push('start "" "' celExe '" /script "' celCore '" /reload' extraStartArg)
+    else
+        cmds.Push('start "" "' celExe '" /reload' extraStartArg)
+    if (tempDir != "")
+        cmds.Push('rmdir /S /Q "' tempDir '" >nul 2>&1')
+
+    return UruchomSkryptCleanupBat(cmds, mojPid)
 }
 
 NormalizujRepoGitHub(tekst) {
@@ -10174,6 +10198,9 @@ PosprzatajSmieciPoUpdate() {
     Loop Files, A_Temp "\YT_Nexus_Update_*", "D" {
         try DirDelete(A_LoopFileFullPath, true)
     }
+    Loop Files, A_Temp "\YT_Nexus_Apply_*.bat" {
+        try FileDelete(A_LoopFileFullPath)
+    }
     Loop Files, A_Temp "\YT_Nexus_GH_v*" {
         try FileDelete(A_LoopFileFullPath)
     }
@@ -10360,11 +10387,12 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             nowyExe := tempDir "\YT_Nexus_Hub_v" nowaWersja ".exe"
             FileCopy(sciezkaPliku, nowyExe, true)
         } else if (ext = "zip") {
-            psCmd := "Expand-Archive -LiteralPath '" StrReplace(sciezkaPliku, "'", "''") "' -DestinationPath '" StrReplace(tempDir, "'", "''") "' -Force"
-            encExp := KodujBase64UTF16(psCmd)
-            kodWyjscia := (encExp != "")
-                ? RunWait('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand ' encExp, , "Hide")
-                : 1
+            kodWyjscia := 1
+            try kodWyjscia := RunWait('tar.exe -xf "' sciezkaPliku '" -C "' tempDir '"', , "Min")
+            if (kodWyjscia != 0) {
+                psCmd := "Expand-Archive -LiteralPath '" StrReplace(sciezkaPliku, "'", "''") "' -DestinationPath '" StrReplace(tempDir, "'", "''") "' -Force"
+                try kodWyjscia := RunWait('powershell.exe -NoProfile -Command "' psCmd '"', , "Min")
+            }
             if (kodWyjscia != 0) {
                 try DirDelete(tempDir, true)
                 LogujZdarzenie("WARN", "Nie udało się rozpakować paczki v" nowaWersja " (może jeszcze się pobiera)")
@@ -10425,9 +10453,8 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
         PokazHUD("Aktualizacja do v" nowaWersja "...", 0xFF34D399)
 
         hostExe := PobierzSciezkeHostExe()
-        psQ := (s) => "'" StrReplace(s, "'", "''") "'"
         mojPid := ProcessExist()
-        ps := "try { Wait-Process -Id " mojPid " -Timeout 15 -ErrorAction SilentlyContinue } catch {}; Start-Sleep -Milliseconds 250; "
+        cmds := []
 
         if (hostExe != "") {
             SplitPath(hostExe, , &hostDir)
@@ -10437,27 +10464,12 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             celExe := zapisywalnyHost ? hostExe : (celKat "\YT_Nexus_Hub.exe")
             try DirCreate(celKat)
 
-            ; 1. Paczka zawiera gotowe EXE — podmień EXE w bezpiecznym folderze i odśwież skróty
+            exeDoPodmiany := ""
             if (nowyExe != "" && FileExist(nowyExe)) {
-                ps .= "for ($i=0; $i -lt 8; $i++) { try { Copy-Item -LiteralPath " psQ(nowyExe) " -Destination " psQ(celExe) " -Force; break } catch { Start-Sleep -Milliseconds 350 } }; "
-                ps .= "Remove-Item -LiteralPath " psQ(celKat "\YT_Nexus_Hub.ahk") "," psQ(celKat "\.nexus_core.ahk") " -Force -ErrorAction SilentlyContinue; "
-                ps .= "Get-ChildItem -LiteralPath " psQ(celKat) " -Filter 'YouTube NEXUS Hub - YT Random TIME v*.ahk' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; "
-                if niebezpiecznyHost {
-                    ps .= "Remove-Item -LiteralPath " psQ(hostDir "\YT_Nexus_Hub.ahk") "," psQ(hostDir "\.nexus_core.ahk") " -Force -ErrorAction SilentlyContinue; "
-                    ps .= "for ($r=0; $r -lt 10; $r++) { if (-not (Test-Path -LiteralPath " psQ(hostExe) ")) { break }; try { Remove-Item -LiteralPath " psQ(hostExe) " -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 300 } }; "
-                }
-                ps .= "$ws = New-Object -ComObject WScript.Shell; "
-                ps .= "$mk = { param($p, $a) $sc = $ws.CreateShortcut($p); $sc.TargetPath = " psQ(celExe) "; $sc.Arguments = $a; $sc.WorkingDirectory = " psQ(celKat) "; $sc.IconLocation = " psQ(celExe) " + ',0'; $sc.Save() }; "
-                ps .= "& $mk ([Environment]::GetFolderPath('Desktop') + '\YT Nexus Hub.lnk') ''; "
-                ps .= "$sm = [Environment]::GetFolderPath('Programs') + '\YT Nexus Hub'; New-Item -ItemType Directory -Force -Path $sm | Out-Null; "
-                ps .= "& $mk ($sm + '\YT Nexus Hub.lnk') ''; "
-                ps .= "$stLnk = [Environment]::GetFolderPath('Startup') + '\YT_Nexus_Hub.lnk'; if (Test-Path -LiteralPath $stLnk) { & $mk $stLnk '/tray' }; "
-                ps .= "Start-Process -FilePath " psQ(celExe) " -ArgumentList '/reload'; "
+                exeDoPodmiany := nowyExe
             } else {
-                ; 2. Jeśli dostępny jest Ahk2Exe — skompiluj nowe EXE z DOKŁADNIE TĄ SAMĄ IKONĄ do celExe (ZERO dodatkowych plików!)
                 ahk2exe := ZnajdzAhk2Exe()
                 ahkBase := ZnajdzAutoHotkeyV2()
-                zbudowanoExe := false
                 if (ahk2exe != "" && nowyAhk != "" && FileExist(nowyAhk)) {
                     tempExe := tempDir "\YT_Nexus_Hub_new.exe"
                     ikonaPath := ZnajdzIkoneDoKompilacji(tempDir, hostExe)
@@ -10466,65 +10478,67 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                         cmdComp .= ' /base "' ahkBase '"'
                     if (ikonaPath != "" && FileExist(ikonaPath))
                         cmdComp .= ' /icon "' ikonaPath '"'
-                    try RunWait(cmdComp, , "Hide")
-                    if FileExist(tempExe) {
-                        ps .= "for ($i=0; $i -lt 8; $i++) { try { Copy-Item -LiteralPath " psQ(tempExe) " -Destination " psQ(celExe) " -Force; break } catch { Start-Sleep -Milliseconds 350 } }; "
-                        ps .= "Remove-Item -LiteralPath " psQ(celKat "\YT_Nexus_Hub.ahk") "," psQ(celKat "\.nexus_core.ahk") " -Force -ErrorAction SilentlyContinue; "
-                        ps .= "Get-ChildItem -LiteralPath " psQ(celKat) " -Filter 'YouTube NEXUS Hub - YT Random TIME v*.ahk' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; "
-                        if niebezpiecznyHost {
-                            ps .= "Remove-Item -LiteralPath " psQ(hostDir "\YT_Nexus_Hub.ahk") "," psQ(hostDir "\.nexus_core.ahk") " -Force -ErrorAction SilentlyContinue; "
-                            ps .= "for ($r=0; $r -lt 10; $r++) { if (-not (Test-Path -LiteralPath " psQ(hostExe) ")) { break }; try { Remove-Item -LiteralPath " psQ(hostExe) " -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 300 } }; "
-                        }
-                        ps .= "$ws = New-Object -ComObject WScript.Shell; "
-                        ps .= "$mk = { param($p, $a) $sc = $ws.CreateShortcut($p); $sc.TargetPath = " psQ(celExe) "; $sc.Arguments = $a; $sc.WorkingDirectory = " psQ(celKat) "; $sc.IconLocation = " psQ(celExe) " + ',0'; $sc.Save() }; "
-                        ps .= "& $mk ([Environment]::GetFolderPath('Desktop') + '\YT Nexus Hub.lnk') ''; "
-                        ps .= "$sm = [Environment]::GetFolderPath('Programs') + '\YT Nexus Hub'; New-Item -ItemType Directory -Force -Path $sm | Out-Null; "
-                        ps .= "& $mk ($sm + '\YT Nexus Hub.lnk') ''; "
-                        ps .= "$stLnk = [Environment]::GetFolderPath('Startup') + '\YT_Nexus_Hub.lnk'; if (Test-Path -LiteralPath $stLnk) { & $mk $stLnk '/tray' }; "
-                        ps .= "Start-Process -FilePath " psQ(celExe) " -ArgumentList '/reload'; "
-                        zbudowanoExe := true
-                    }
-                }
-                if !zbudowanoExe {
-                    if (nowyAhk = "" || !FileExist(nowyAhk))
-                        throw Error("Brak pliku .ahk do uruchomienia w trybie /script")
-                    ; 3. Tryb wbudowany (/script) bez AHK v2: ukryty plik wewnętrzny .nexus_core.ahk ZAWSZE w bezpiecznym folderze + skróty z /script!
-                    if (StrLower(celExe) != StrLower(hostExe))
-                        ps .= "Copy-Item -LiteralPath " psQ(hostExe) " -Destination " psQ(celExe) " -Force; "
-                    docelowyAhk := celKat "\.nexus_core.ahk"
-                    ps .= "if (Test-Path -LiteralPath " psQ(docelowyAhk) ") { attrib -h -s " psQ(docelowyAhk) " 2>$null }; "
-                    ps .= "Copy-Item -LiteralPath " psQ(nowyAhk) " -Destination " psQ(docelowyAhk) " -Force; "
-                    ps .= "attrib +h " psQ(docelowyAhk) " 2>$null; "
-                    ps .= "Remove-Item -LiteralPath " psQ(celKat "\YT_Nexus_Hub.ahk") " -Force -ErrorAction SilentlyContinue; "
-                    ps .= "Get-ChildItem -LiteralPath " psQ(celKat) " -Filter 'YouTube NEXUS Hub - YT Random TIME v*.ahk' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; "
-                    if niebezpiecznyHost {
-                        ps .= "Remove-Item -LiteralPath " psQ(hostDir "\YT_Nexus_Hub.ahk") "," psQ(hostDir "\.nexus_core.ahk") " -Force -ErrorAction SilentlyContinue; "
-                        ps .= "for ($r=0; $r -lt 10; $r++) { if (-not (Test-Path -LiteralPath " psQ(hostExe) ")) { break }; try { Remove-Item -LiteralPath " psQ(hostExe) " -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 300 } }; "
-                    }
-                    ps .= "$ws = New-Object -ComObject WScript.Shell; $q = [char]34; $argB = '/script ' + $q + " psQ(docelowyAhk) " + $q; "
-                    ps .= "$mk = { param($p, $a) $sc = $ws.CreateShortcut($p); $sc.TargetPath = " psQ(celExe) "; $sc.Arguments = $a; $sc.WorkingDirectory = " psQ(celKat) "; $sc.IconLocation = " psQ(celExe) " + ',0'; $sc.Save() }; "
-                    ps .= "& $mk ([Environment]::GetFolderPath('Desktop') + '\YT Nexus Hub.lnk') $argB; "
-                    ps .= "$sm = [Environment]::GetFolderPath('Programs') + '\YT Nexus Hub'; New-Item -ItemType Directory -Force -Path $sm | Out-Null; "
-                    ps .= "& $mk ($sm + '\YT Nexus Hub.lnk') $argB; "
-                    ps .= "$stLnk = [Environment]::GetFolderPath('Startup') + '\YT_Nexus_Hub.lnk'; if (Test-Path -LiteralPath $stLnk) { & $mk $stLnk ($argB + ' /tray') }; "
-                    ps .= "Start-Process -FilePath " psQ(celExe) " -ArgumentList ('/script ' + $q + " psQ(docelowyAhk) " + $q + ' /reload'); "
+                    try RunWait(cmdComp, , "Min")
+                    if FileExist(tempExe)
+                        exeDoPodmiany := tempExe
                 }
             }
+
+            if (exeDoPodmiany != "") {
+                cmds.Push('set /a _C=0')
+                cmds.Push(':exe_copy')
+                cmds.Push('copy /Y "' exeDoPodmiany '" "' celExe '" >nul 2>&1')
+                cmds.Push('if not errorlevel 1 goto :exe_ok')
+                cmds.Push('set /a _C+=1')
+                cmds.Push('if %_C% GEQ 10 goto :exe_ok')
+                cmds.Push('ping -n 2 127.0.0.1 >nul')
+                cmds.Push('goto :exe_copy')
+                cmds.Push(':exe_ok')
+                cmds.Push('del /F /Q "' celKat '\YT_Nexus_Hub.ahk" >nul 2>&1')
+                cmds.Push('del /F /Q "' celKat '\.nexus_core.ahk" >nul 2>&1')
+                cmds.Push('del /F /Q "' celKat '\YouTube NEXUS Hub - YT Random TIME v*.ahk" >nul 2>&1')
+                if niebezpiecznyHost {
+                    cmds.Push('del /F /Q "' hostDir '\YT_Nexus_Hub.ahk" >nul 2>&1')
+                    cmds.Push('del /F /Q "' hostDir '\.nexus_core.ahk" >nul 2>&1')
+                    cmds.Push('del /F /Q "' hostExe '" >nul 2>&1')
+                }
+                stIstnieje := FileExist(A_Startup "\YT_Nexus_Hub.lnk") ? 1 : 0
+                try UtworzSkrotyAplikacji(celExe, celKat, "", stIstnieje)
+                cmds.Push('start "" "' celExe '" /reload')
+            } else {
+                if (nowyAhk = "" || !FileExist(nowyAhk))
+                    throw Error("Brak pliku .ahk do uruchomienia w trybie /script")
+                docelowyAhk := celKat "\.nexus_core.ahk"
+                if (StrLower(celExe) != StrLower(hostExe))
+                    cmds.Push('copy /Y "' hostExe '" "' celExe '" >nul 2>&1')
+                if FileExist(docelowyAhk)
+                    try FileSetAttrib("-HS", docelowyAhk)
+                cmds.Push('copy /Y "' nowyAhk '" "' docelowyAhk '" >nul 2>&1')
+                cmds.Push('del /F /Q "' celKat '\YT_Nexus_Hub.ahk" >nul 2>&1')
+                cmds.Push('del /F /Q "' celKat '\YouTube NEXUS Hub - YT Random TIME v*.ahk" >nul 2>&1')
+                if niebezpiecznyHost {
+                    cmds.Push('del /F /Q "' hostDir '\YT_Nexus_Hub.ahk" >nul 2>&1')
+                    cmds.Push('del /F /Q "' hostDir '\.nexus_core.ahk" >nul 2>&1')
+                    cmds.Push('del /F /Q "' hostExe '" >nul 2>&1')
+                }
+                stIstnieje := FileExist(A_Startup "\YT_Nexus_Hub.lnk") ? 1 : 0
+                try UtworzSkrotyAplikacji(celExe, celKat, '/script "' docelowyAhk '"', stIstnieje)
+                cmds.Push('start "" "' celExe '" /script "' docelowyAhk '" /reload')
+            }
         } else {
-            ; Wersja skryptowa (.ahk) uruchamiana przez AutoHotkey v2
             celKat := CzyFolderZapisywalny(A_ScriptDir) ? A_ScriptDir : (EnvGet("LOCALAPPDATA") "\YT Nexus Hub")
             try DirCreate(celKat)
             if (StrLower(A_ScriptName) = "yt_nexus_hub.ahk") {
                 docelowyAhk := A_ScriptFullPath
-                ps .= "Copy-Item -LiteralPath " psQ(nowyAhk) " -Destination " psQ(docelowyAhk) " -Force; "
-                ps .= "Get-ChildItem -LiteralPath " psQ(A_ScriptDir) " -Filter 'YouTube NEXUS Hub - YT Random TIME v*.ahk' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; "
-                ps .= "$q = [char]34; Start-Process -FilePath " psQ(A_AhkPath) " -ArgumentList ($q + " psQ(docelowyAhk) " + $q + ' /reload'); "
+                cmds.Push('copy /Y "' nowyAhk '" "' docelowyAhk '" >nul 2>&1')
+                cmds.Push('del /F /Q "' A_ScriptDir '\YouTube NEXUS Hub - YT Random TIME v*.ahk" >nul 2>&1')
+                cmds.Push('start "" "' A_AhkPath '" "' docelowyAhk '" /reload')
             } else {
                 docelowyAhk := celKat "\YouTube NEXUS Hub - YT Random TIME v" nowaWersja ".ahk"
-                ps .= "Copy-Item -LiteralPath " psQ(nowyAhk) " -Destination " psQ(docelowyAhk) " -Force; "
+                cmds.Push('copy /Y "' nowyAhk '" "' docelowyAhk '" >nul 2>&1')
                 if (StrLower(docelowyAhk) != StrLower(A_ScriptFullPath))
-                    ps .= "if (Test-Path -LiteralPath " psQ(docelowyAhk) ") { Remove-Item -LiteralPath " psQ(A_ScriptFullPath) " -Force -ErrorAction SilentlyContinue }; "
-                ps .= "$q = [char]34; Start-Process -FilePath " psQ(A_AhkPath) " -ArgumentList ($q + " psQ(docelowyAhk) " + $q + ' /reload'); "
+                    cmds.Push('if exist "' docelowyAhk '" del /F /Q "' A_ScriptFullPath '" >nul 2>&1')
+                cmds.Push('start "" "' A_AhkPath '" "' docelowyAhk '" /reload')
             }
         }
 
@@ -10534,13 +10548,10 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                     continue
                 vZ := WyciagnijWersjeZNazwy(A_LoopFileName)
                 if (vZ != "" && PorownajWersjeSemver(vZ, nowaWersja) < 0)
-                    ps .= "Remove-Item -LiteralPath " psQ(A_LoopFileFullPath) " -Force -ErrorAction SilentlyContinue; "
+                    try FileDelete(A_LoopFileFullPath)
             }
         }
-        ps .= "Start-Sleep -Milliseconds 400; Remove-Item -LiteralPath " psQ(tempDir) " -Recurse -Force -ErrorAction SilentlyContinue"
-        encPs := KodujBase64UTF16(ps)
-        if (encPs = "")
-            throw Error("Nie udało się przygotować procesu aktualizacji w pamięci")
+        cmds.Push('rmdir /S /Q "' tempDir '" >nul 2>&1')
 
         LogujZdarzenie("OK", "Aktualizacja v" nowaWersja " gotowa — uruchamiam nową wersję...")
 
@@ -10551,7 +10562,8 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 
         zapisanoPrzyWyjsciu := true
         ZapiszUstawienia()
-        Run('powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand ' encPs, , "Hide")
+        if !UruchomSkryptCleanupBat(cmds, mojPid)
+            throw Error("Nie udało się uruchomić procesu aktualizacji")
         ExitApp()
     } catch as err {
         try DirDelete(tempDir, true)
@@ -11143,7 +11155,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.7.5 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.8.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -13526,7 +13538,7 @@ AnalizujIntencjeAI(opisUzytkownika, tryb, bledy, ostrz) {
         kategorie.Push("Auto-Update i ZIP")
         moduly.Push("SprawdzFolderAktualizacji, WykonajSkanAktualizacji, ZastosujAktualizacjeZPliku, PosprzatajStarePaczkiUpdate")
         hipotezy.Push("Wykrywanie paczki ZIP/EXE/AHK, uprawnienia folderu lub czyszczenie starszych wersji.")
-        kroki.Push("Zweryfikuj ścieżkę folderu aktualizacji, rozpakowywanie -EncodedCommand i usuwanie starszych *nexus*.zip.")
+        kroki.Push("Zweryfikuj ścieżkę folderu aktualizacji, rozpakowywanie tar.exe i usuwanie starszych *nexus*.zip.")
     }
     if ma("\bai\b|gemini|ollama|prompt|konsol|kod") {
         kategorie.Push("YT Nexus AI (In-App)")

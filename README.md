@@ -1,172 +1,127 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="YouTube NEXUS Hub — YT Random TIME" width="100%"/>
+<img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/banner.png" alt="YouTube NEXUS Hub" width="100%"/>
 
 <br/><br/>
 
-[![Release](https://img.shields.io/github/v/release/Sn6000w/YT-Nexus-Hub?style=for-the-badge&color=EC4899&label=Release)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Sn6000w/YT-Nexus-Hub/total?style=for-the-badge&color=22D3EE&label=Downloads)](https://github.com/Sn6000w/YT-Nexus-Hub/releases)
-[![Release CI](https://img.shields.io/github/actions/workflow/status/Sn6000w/YT-Nexus-Hub/release.yml?style=for-the-badge&label=Release%20CI&color=8B5CF6)](https://github.com/Sn6000w/YT-Nexus-Hub/actions/workflows/release.yml)
-[![License](https://img.shields.io/github/license/Sn6000w/YT-Nexus-Hub?style=for-the-badge&color=34D399)](LICENSE)
-[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
-[![AutoHotkey](https://img.shields.io/badge/AutoHotkey-v2.0-1F2937?style=for-the-badge)](https://www.autohotkey.com/)
+[![Najnowsza wersja](https://img.shields.io/github/v/release/Sn6000w/YT-Nexus-Hub?style=for-the-badge&color=EC4899&label=Wersja)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
+[![Pobrania](https://img.shields.io/github/downloads/Sn6000w/YT-Nexus-Hub/total?style=for-the-badge&color=22D3EE&label=Pobran)](https://github.com/Sn6000w/YT-Nexus-Hub/releases)
+[![Licencja](https://img.shields.io/github/license/Sn6000w/YT-Nexus-Hub?style=for-the-badge&color=34D399&label=Licencja)](LICENSE)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
+[![AutoHotkey v2](https://img.shields.io/badge/AutoHotkey-v2.0-334455?style=for-the-badge&logo=autohotkey&logoColor=white)](https://www.autohotkey.com/)
+[![GitHub Releases](https://img.shields.io/badge/GitHub-Releases-8B5CF6?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
 
 <br/>
 
-**Nowoczesny, bezramkowy hub automatyzacji przeglądarek i YouTube dla Windows.**<br/>
-100% czysty **AutoHotkey v2** + **GDI+ (Liquid Glass Bento UI, 60–144 FPS)** + **COM UI Automation** + **winmm `waveOut`**.<br/>
-Zero Pythona. Zero Electrona. Zero śmieci na Pulpicie.
+**Lekki, szybki i nowoczesny hub skrótów oraz automatyzacji przeglądarek dla Windows.**<br/>
+Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy moment YouTube albo blokuje komputer z wyciszeniem dźwięku.
 
 <br/>
 
-[**Pobierz najnowsze wydanie (v3.7.5)**](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
-&nbsp;&nbsp;|&nbsp;&nbsp;
+[**POBIERZ NAJNOWSZĄ WERSJĘ (v3.8.0)**](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)
+&nbsp;&nbsp;•&nbsp;&nbsp;
 [Lista zmian](CHANGELOG.md)
-&nbsp;&nbsp;|&nbsp;&nbsp;
-[Zgłoś błąd](https://github.com/Sn6000w/YT-Nexus-Hub/issues)
-
-<br/>
-
-[Funkcje](#dlaczego-youtube-nexus-hub) · [Skróty](#skróty-klawiszowe) · [AI Studio](#yt-nexus-ai--neural-studio) · [Instalacja](#instalacja-w-3-krokach) · [Auto-Updater](#jak-działa-auto-updater) · [Wydania](#automatyczne-wydania-github-releases) · [Struktura](#struktura-repozytorium)
+&nbsp;&nbsp;•&nbsp;&nbsp;
+[Zgłoś problem](https://github.com/Sn6000w/YT-Nexus-Hub/issues)
 
 </div>
 
 ---
 
-## Dlaczego YouTube NEXUS Hub?
+## Co potrafi aplikacja?
 
-| Cecha | Opis |
-| :--- | :--- |
-| **Natywny silnik Win32 + GDI+** | Brak ciężkiego Chromium/Electrona — błyskawiczny start, niskie zużycie RAM, wypalane tło `bgDC`, `120–144 FPS` podczas interakcji, `60 FPS` w oknie aktywnym i oszczędne `20 FPS` bez fokusu. |
-| **4 motywy + Kreator własny** | `Aurora`, `Emerald`, `Crimson`, `Arctic` oraz tryb `Własny` (własne kolory akcentów, styl i regulowana przezroczystość szkła) z płynnym mieszaniem palet i przeciągalnymi splitterami Bento. |
-| **COM UI Automation** | Precyzyjne wyszukiwanie i przełączanie kart w tle bez ślepego klikania, z inteligentnym fallbackiem klawiaturowym i powrotem dokładnie na poprzednie okno lub kartę. |
-| **Ochrona AltGr (polskie znaki)** | Funkcja `BudujWzorzecHotkey` izoluje lewy `Alt`, dzięki czemu prawy `Alt` (`AltGr`: `ą ć ę ł ń ó ś ź ż`) **nigdy** nie odpala żadnego skrótu. |
-| **Podwójny Auto-Updater** | Domyślnie pobiera najnowsze wydania z **GitHub Releases** (z fallbackiem `version.json`), a jednym kliknięciem można przełączyć się na lokalny folder **ZIP**. |
-| **Czysta instalacja bez `.ahk` na Pulpicie** | Automatyczna migracja do `%LocalAppData%\YT Nexus Hub`, ustawienia zapisywane w rejestrze (`HKCU\Software\YT_Nexus_Hub`), na Pulpicie zostaje tylko jeden skrót `.lnk` z ikoną. |
-| **Wbudowany dźwięk RAM (`waveOut`)** | Syntetyzowane w pamięci subtelne dźwięki interfejsu i płynne wyciszanie audio (`KrokFadeAudio`) — zero plików `.wav` na dysku. |
+- **Błyskawiczny skok do karty wideo** — automatycznie znajduje otwartą kartę w przeglądarce, włącza odtwarzanie i pełny ekran, pauzuje muzykę w tle oraz płynnie ustawia głośność. Drugie naciśnięcie wraca dokładnie tam, gdzie byłeś.
+- **Losowy moment na YouTube** — jednym skrótem przenosi do losowej sekundy wybranego filmu lub filmu z Twojej listy (z możliwością ustawienia zakresu procentowego i pomijania intra/outra).
+- **Blokada komputera 1 kliknięciem** — przełącza lub minimalizuje okno, zatrzymuje audio, ustawia głośność i blokuje system Windows.
+- **Nowoczesny interfejs i motywy** — płynny, bezramkowy wygląd z 4 gotowymi motywami (*Aurora*, *Emerald*, *Crimson*, *Arctic*) oraz kreatorem własnych kolorów.
+- **Wbudowany asystent AI Studio** — pomaga w obsłudze aplikacji po polsku, skanuje otwarte karty, ma kalkulator z przeliczaniem czasu i opcjonalnie łączy się z Gemini API lub lokalną Ollamą.
+- **Automatyczne aktualizacje** — aplikacja sama sprawdza nowe wydania na GitHubie i aktualizuje się jednym kliknięciem (albo korzysta z lokalnego folderu ZIP).
+- **Czysty Pulpit** — instaluje się w `%LocalAppData%\YT Nexus Hub` i zostawia na Pulpicie tylko jeden skrót z ikoną.
+- **Pełne wsparcie dla polskich znaków** — prawy `Alt` (`AltGr`: `ą ć ę ł ń ó ś ź ż`) nigdy nie uruchamia skrótów.
 
 ---
 
-## Skróty klawiszowe
+## Domyślne skróty klawiszowe
 
-| Skrót domyślny | Funkcja | Działanie |
+| Skrót | Funkcja | Co robi |
 | :--- | :--- | :--- |
-| `Ctrl+Alt+Y` | **Szybki skok (`Y`)** | Wyszukuje kartę docelową (YouTube, Netflix, Prime Video, HBO Max, Disney+, LearningApps, Wordwall, Quizlet) w otwartej przeglądarce, uruchamia wideo, przechodzi w pełny ekran, pauzuje audio i płynnie ustawia głośność. Drugie naciśnięcie wraca na poprzednią kartę/okno. |
-| `Ctrl+Alt+R` | **Losowy moment YT (`R`)** | Losuje sekundę z aktywnego filmu lub całej bazy z poszanowaniem `Zakres Min%–Max%` oraz `Pomiń Intro/Outro (s)`. |
-| `Ctrl+Alt+L` | **Blokada 1-klik (`L`)** | Przełącza na docelową kartę (lub minimalizuje aktywne okno), pauzuje audio, ustawia głośność i blokuje system (`LockWorkStation`). |
-| `Ctrl+Alt+N` | **Tryb Stealth** | Błyskawicznie pokazuje lub ukrywa okno aplikacji do zasobnika systemowego. |
+| `Ctrl + Alt + Y` | **Szybki skok** | Przełącza na wybraną stronę/film i z powrotem |
+| `Ctrl + Alt + R` | **Losowy moment YT** | Otwiera losowy fragment filmu z bazy |
+| `Ctrl + Alt + L` | **Blokada 1-klik** | Pauzuje audio, ustawia głośność i blokuje Windows |
+| `Ctrl + Alt + N` | **Pokaż / ukryj okno** | Chowa lub przywraca okno aplikacji z zasobnika |
 
-**Obsługiwane przeglądarki:** Opera / Opera GX / Opera Air, Google Chrome, Microsoft Edge, Brave, Mozilla Firefox.
+*Wszystkie skróty można wygodnie zmienić wewnątrz aplikacji.*
 
----
-
-## YT Nexus AI — Neural Studio
-
-Wbudowany w aplikację asystent (bez zewnętrznych okien i bez Pythona):
-
-- Obsługa poleceń w języku polskim z oddzielną historią rozmowy.
-- Skaner otwartych kart przeglądarek przez COM UI Automation.
-- Kalkulator z nawiasami, procentami i konwersją formatów czasu.
-- Audytor i generator fragmentów kodu **AutoHotkey v2**.
-- Opcjonalne podłączenie **Gemini API** (`gemini-2.5-flash` / `gemini-2.5-pro`) lub lokalnej **Ollamy**.
+**Obsługiwane przeglądarki:** Opera / GX / Air, Chrome, Edge, Brave, Firefox.<br/>
+**Obsługiwane serwisy:** YouTube, Netflix, Prime Video, HBO Max, Disney+, LearningApps, Wordwall, Quizlet.
 
 ---
 
-## Instalacja w 3 krokach
+## Jak zainstalować? (3 kroki)
 
-1. Przejdź do **[Najnowszego wydania (Releases)](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** i pobierz paczkę `YT.Nexus.<WERSJA>.zip` (aktualnie **`v3.7.5`**).
+1. Pobierz najnowszy plik ZIP ze strony **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)**.
 2. Rozpakuj archiwum do dowolnego folderu.
-3. Uruchom **`Zainstaluj_YT_Nexus.bat`** — instalator automatycznie:
-   - zamknie ewentualną poprzednią instancję,
-   - skompiluje `.exe` (jeśli wykryje `Ahk2Exe.exe` — najpierw do pliku tymczasowego z weryfikacją kodu wyjścia) albo skonfiguruje tryb `HOST_SCRIPT` / `AHK_V2`,
-   - przeniesie aplikację do `%LocalAppData%\YT Nexus Hub`,
-   - posprząta luźne pliki ze starszych instalacji z Pulpitu i utworzy czyste skróty w Pulpicie, Menu Start i Autostarcie.
+3. Uruchom **`Zainstaluj_YT_Nexus.bat`** — gotowe! Aplikacja zainstaluje się w `%LocalAppData%\YT Nexus Hub`, utworzy skróty na Pulpicie i w Menu Start oraz uruchomi się automatycznie.
 
-> **Wymagania:** Windows 10 lub Windows 11. Dla trybu źródłowego lub kompilacji EXE zalecany jest **AutoHotkey v2** (`https://www.autohotkey.com/`).
+> **Wymagania:** Windows 10 lub Windows 11. Dla pełnej kompilacji do `.exe` (lub uruchomienia ze źródła) zalecany jest bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**.
+
+---
+
+## Aktualizacje i odinstalowanie
+
+- **Automatyczne aktualizacje:** aplikacja ma już wbudowane połączenie z tym repozytorium (`Sn6000w/YT-Nexus-Hub`). Gdy pojawi się nowa wersja w zakładce **Releases**, możesz zaktualizować program bez ponownego ręcznego pobierania.
+- **Tryb lokalnego ZIP (opcjonalnie):** możesz przełączyć źródło aktualizacji w pasku statusu aplikacji na lokalny folder (np. `Pobrane\YT Nexus Updates`), zmieniany także przez `Ustaw_Folder_Update.bat`.
+- **Odinstalowanie:** kliknij *Odinstaluj całkowicie...* w ikonie aplikacji obok zegara albo uruchom `Odinstaluj_YT_Nexus.bat` — usuwa pliki, skróty, autostart i ustawienia.
 
 <details>
-<summary><b>Kompilacja własnego <code>YT_Nexus_Hub.exe</code> i instalatora <code>Setup.exe</code> (Inno Setup 6)</b></summary>
+<summary><b>Chcesz samodzielnie zbudować plik <code>.exe</code> lub instalator?</b></summary>
 
 <br/>
 
-1. Upewnij się, że masz zainstalowane **AutoHotkey v2** (zawiera `Ahk2Exe.exe`).
-2. *(Opcjonalnie)* Zainstaluj **Inno Setup 6** — `Zbuduj_EXE_i_Instalator.bat` wykrywa `ISCC.exe` automatycznie zarówno w standardowych folderach, jak i w rejestrze (`HKLM` / `WOW6432Node` / `HKCU`).
-3. Uruchom **`Zbuduj_EXE_i_Instalator.bat`** — otrzymasz:
-   - `build\YT_Nexus_Hub.exe` (z osadzonymi metadanymi wersji `;@Ahk2Exe-SetVersion`),
-   - `Output\YT_Nexus_Setup_v3.7.5.exe` (gdy zainstalowany jest Inno Setup 6).
-
-</details>
-
-<details>
-<summary><b>Konfiguracja lokalnego folderu ZIP i deinstalacja</b></summary>
-
-<br/>
-
-- **Zmiana folderu aktualizacji (tryb `ZIP`):** uruchom `Ustaw_Folder_Update.bat` lub kliknij ikonę folderu w aplikacji (domyślnie `%USERPROFILE%\Downloads\YT Nexus Updates`).
-- **Pełna deinstalacja:** użyj opcji *Odinstaluj całkowicie...* w menu zasobnika albo uruchom `Odinstaluj_YT_Nexus.bat` — usuwa procesy, skróty, wpis autostartu, klucz rejestru `HKCU\Software\YT_Nexus_Hub` i folder aplikacji.
+1. Zainstaluj **[AutoHotkey v2](https://www.autohotkey.com/)** (i opcjonalnie **Inno Setup 6**).
+2. Rozpakuj paczkę i uruchom **`Zbuduj_EXE_i_Instalator.bat`**.
+3. Gotowe pliki pojawią się w folderach `build\YT_Nexus_Hub.exe` oraz `Output\YT_Nexus_Setup_v*.exe`.
 
 </details>
 
 ---
 
-## Jak działa Auto-Updater?
+## Najczęstsze pytania (FAQ)
 
-Domyślnym źródłem aktualizacji od wersji **v3.7.0** jest publiczne repozytorium **`Sn6000w/YT-Nexus-Hub`**. Na pasku statusu aplikacji możesz jednym kliknięciem przełączać tryb `GitHub` / `ZIP`.
+<details>
+<summary><b>Dlaczego antywirus czasem ostrzega przed plikiem <code>.bat</code> lub <code>.exe</code>?</b></summary>
 
-```mermaid
-flowchart LR
-    A["YT Nexus Hub (vX.Y.Z)"] --> B{"Tryb aktualizacji"}
-    B -->|GitHub domyślnie| C["GET releases/latest"]
-    C -->|HTTP 200 i nowszy tag| D["Pobierz .exe / .zip / .ahk"]
-    C -->|Brak lub błąd| E["Fallback: raw/main/version.json"]
-    E -->|Nowsza wersja| D
-    B -->|Lokalny ZIP| F["Skanuj YT Nexus Updates"]
-    F -->|Nowsza paczka| G["Rozpakuj i sprawdź SemVer"]
-    D --> G
-    G --> H["Kompiluj EXE (Ahk2Exe) lub .nexus_core.ahk"]
-    H --> I["Podmiana atomowa i restart /reload"]
-```
+<br/>
 
-*(Jeśli używasz jeszcze starszej wersji **v3.6.5**, wpisz w aplikacji po kliknięciu ikony gałęzi Git `Sn6000w/YT-Nexus-Hub` albo raz zainstaluj paczkę z zakładki Releases — każda kolejna aktualizacja pobierze się już automatycznie.)*
+Projekt jest **w 100% otwarty** — cały kod źródłowy leży jawnie w tym repozytorium i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego podpisu cyfrowego i wykorzystuje skrypty wsadowe oraz skróty klawiszowe, niektóre skanery heurystyczne (np. Bitdefender) potrafią zgłosić **fałszywy alarm**.
 
----
+W wersji **v3.8.0** dodatkowo usunęliśmy ukryte polecenia PowerShell i ukrywanie plików, a rozpakowywanie aktualizacji odbywa się przez systemowe narzędzie `tar.exe`, aby pliki były maksymalnie czytelne i przejrzyste.
 
-## Automatyczne wydania (GitHub Releases)
+</details>
 
-Repozytorium korzysta z workflow **[`.github/workflows/release.yml`](.github/workflows/release.yml)**, dzięki któremu **każde nowe wydanie trafia automatycznie do zakładki Releases**:
+<details>
+<summary><b>Czy aplikacja wysyła gdzieś moje dane?</b></summary>
 
-1. Po podbiciu wersji (`+0.0.5`, np. `3.7.5` -> `3.8.0`) w 6 plikach głównych oraz w `version.json` i wypchnięciu zmian na gałąź `main` (lub wypchnięciu tagu `v3.8.0`):
-2. GitHub Actions automatycznie:
-   - sprawdza spójność wersji we wszystkich plikach (`.ahk`, `.iss`, 4× `.bat`, `Publikuj_Update_GitHub.bat`, `version.json`),
-   - audytuje kodowanie i końce linii (**100% CRLF**, UTF-8 z BOM dla `.iss`, UTF-8 bez BOM dla `.ahk`/`.bat`, czysty **7-bit ASCII** w `.bat`, limit `< 8191` znaków, zero emoji `>U+FFFF` w `.ahk`),
-   - buduje płaską paczkę `YT Nexus <WERSJA>.zip` z **dokładnie 6 plikami głównymi** i weryfikuje SHA-256 każdego pliku wewnątrz archiwum,
-   - publikuje nowy **GitHub Release** (`v<WERSJA>`, oznaczony jako `latest`) z załączonym ZIP-em, sumą kontrolną SHA-256 oraz opisem zmian pobranym z `version.json`.
-3. Opublikowany Release staje się natychmiast widoczny dla auto-updatera w aplikacji.
+<br/>
 
-*(Lokalnie można również uruchomić `Publikuj_Update_GitHub.bat` — wypchnie zmiany na `main` oraz tag `v<WERSJA>` i uruchomi automatyczne wydanie w GitHub Actions.)*
+Nie. Wszystkie ustawienia i lista filmów są zapisywane lokalnie w Twoim systemie Windows. Sieć wykorzystywana jest wyłącznie do:
+- sprawdzania i pobierania nowych wersji z tego repozytorium GitHub,
+- pobierania tytułów/miniaturek z YouTube dla dodanych linków,
+- opcjonalnych zapytań do AI Studio, **tylko jeśli sam podasz własny klucz Gemini API** lub uruchomisz lokalną Ollamę.
 
----
+</details>
 
-## Struktura repozytorium
+<details>
+<summary><b>Używam jeszcze starej wersji (v3.6.5 lub starszej) — jak włączyć auto-update?</b></summary>
 
-| Plik | Rola | W paczce Release ZIP? |
-| :--- | :--- | :---: |
-| `YouTube NEXUS Hub - YT Random TIME v3.7.5.ahk` | Główny kod aplikacji (AutoHotkey v2, GDI+, COM UIA, AI Studio, Auto-Updater) | Tak |
-| `YT_Nexus_Installer_v3.7.5.iss` | Skrypt instalatora Inno Setup 6 (UTF-8 z BOM) | Tak |
-| `Zainstaluj_YT_Nexus.bat` | Instalator i migrator do `%LocalAppData%\YT Nexus Hub` | Tak |
-| `Zbuduj_EXE_i_Instalator.bat` | Kompilator `Ahk2Exe` + `ISCC.exe` (`build\` i `Output\`) | Tak |
-| `Ustaw_Folder_Update.bat` | Wybór lokalnego folderu aktualizacji dla trybu `ZIP` | Tak |
-| `Odinstaluj_YT_Nexus.bat` | Pełny deinstalator aplikacji, skrótów i wpisów rejestru | Tak |
-| `version.json` | Manifest aktualizacji (fallback dla auto-updatera oraz źródło wersji dla CI) | — |
-| `Publikuj_Update_GitHub.bat` | Pomocnik publikacji zmian i tagu wydania na GitHubie | — |
-| `.github/workflows/release.yml` | Automatyczna walidacja, budowanie ZIP i publikacja w **Releases** | — |
-| `.gitattributes` | Ochrona końców linii CRLF i binarności plików w Git | — |
-| `assets/banner.svg` | Wektorowy baner repozytorium (Liquid Glass Aurora) | — |
-| `CHANGELOG.md` | Historia zmian kolejnych wydań | — |
-| `README.md` / `LICENSE` / `.gitignore` | Dokumentacja, licencja MIT i ignorowane artefakty buildu | — |
+<br/>
+
+Pobierz i uruchom raz najnowszą paczkę z **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** — od tej pory aktualizacje będą działać w pełni automatycznie.
+
+</details>
 
 ---
 
 ## Licencja
 
-Projekt jest udostępniany na licencji **[MIT](LICENSE)**.
+Projekt udostępniany na licencji **[MIT](LICENSE)** — możesz go swobodnie używać, modyfikować i rozwijać.

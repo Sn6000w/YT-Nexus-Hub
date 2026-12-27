@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title YT Nexus Hub v3.7.5 - Publikacja na GitHub
+title YT Nexus Hub v3.8.0 - Publikacja na GitHub
 
 echo ============================================================
-echo   YT Nexus Hub v3.7.5 - Publikacja repozytorium i wydania
+echo   YT Nexus Hub v3.8.0 - Publikacja repozytorium i wydania
 echo ============================================================
 echo.
 
@@ -30,8 +30,8 @@ if not exist ".git" (
 )
 
 git add -A
-git commit -m "Release v3.7.5"
-git tag -f v3.7.5
+git commit -m "Release v3.8.0"
+git tag -f v3.8.0
 git push -u origin main --tags
 if errorlevel 1 (
     echo [BLAD] Nie udalo sie wyslac zmian na GitHub. Sprawdz logowanie Git.
@@ -40,15 +40,15 @@ if errorlevel 1 (
 )
 
 echo.
-echo [INFO] Wyslano galaz main oraz tag v3.7.5.
+echo [INFO] Wyslano galaz main oraz tag v3.8.0.
 echo GitHub Actions (.github/workflows/release.yml) automatycznie zbuduje
-echo paczke "YT Nexus 3.7.5.zip" i opublikuje ja w zakladce Releases!
+echo paczke "YT Nexus 3.8.0.zip" i opublikuje ja w zakladce Releases!
 echo.
 where gh >nul 2>&1
 if not errorlevel 1 (
     gh run list --limit 3
 )
 echo.
-echo [OK] Zakonczono publikacje v3.7.5.
+echo [OK] Zakonczono publikacje v3.8.0.
 pause
 exit /b 0

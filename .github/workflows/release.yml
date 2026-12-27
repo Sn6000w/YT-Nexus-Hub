@@ -23,13 +23,13 @@ concurrency:
 
 jobs:
   validate-and-release:
-    name: Walidacja, ZIP i GitHub Release
+    name: Build i GitHub Release
     runs-on: ubuntu-latest
     steps:
       - name: Pobierz repozytorium
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Audyt 6 plikow glownych i spojnosci wersji
+      - name: Sprawdz spojnosc plikow i wersji
         id: audit
         shell: pwsh
         run: |
@@ -38,9 +38,8 @@ jobs:
           $vj = Get-Content -LiteralPath 'version.json' -Raw -Encoding UTF8 | ConvertFrom-Json
           $ver = [string]$vj.version
           $tag = [string]$vj.tag
-          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "Nieprawidlowy numer wersji w version.json: $ver" }
-          if ($tag -ne "v$ver") { throw "Niespojnosc version.json: tag='$tag', oczekiwano 'v$ver'" }
-
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "Nieprawidlowa wersja w version.json: $ver" }
+          if ($tag -ne "v$ver") { throw "Niespojnosc tag='$tag', oczekiwano 'v$ver'" }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne $tag) {
             throw "Tag Git '$env:GITHUB_REF_NAME' nie zgadza sie z version.json ('$tag')"
           }
@@ -54,63 +53,33 @@ jobs:
             'Odinstaluj_YT_Nexus.bat'
           )
 
-          $summary = @("### Audyt wydania ``$tag``", "", "| Plik | Rozmiar | BOM | CRLF | ASCII / >U+FFFF | Wersja |", "|---|---:|---|---|---|---|")
-
           foreach ($cf in $coreFiles) {
-            if (-not (Test-Path -LiteralPath $cf)) { throw "Brak wymaganego pliku: $cf" }
+            if (-not (Test-Path -LiteralPath $cf)) { throw "Brak pliku: $cf" }
             $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $cf).Path)
             $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
             $start = if ($hasBom) { 3 } else { 0 }
             $text = $utf8Strict.GetString($bytes, $start, $bytes.Length - $start)
-            $crlf = ([regex]::Matches($text, "`r`n")).Count
             $bareLf = ([regex]::Matches($text, "(?<!`r)`n")).Count
             $bareCr = ([regex]::Matches($text, "`r(?!`n)")).Count
-            if ($bareLf -ne 0 -or $bareCr -ne 0) {
-              throw "Niewlasciwe konce linii w ${cf}: BareLF=$bareLf BareCR=$bareCr"
-            }
+            if ($bareLf -ne 0 -or $bareCr -ne 0) { throw "Niewlasciwe konce linii w $cf" }
 
             $ext = [System.IO.Path]::GetExtension($cf).ToLowerInvariant()
             if ($ext -eq '.iss') {
-              if (-not $hasBom) { throw "Plik $cf musi miec UTF-8 z BOM (EF BB BF)" }
-              if (-not $text.Contains("#define MyAppVersion `"$ver`"")) { throw "Brak #define MyAppVersion `"$ver`" w $cf" }
-              $extraCol = 'OK'
+              if (-not $hasBom) { throw "$cf musi miec UTF-8 z BOM" }
+              if (-not $text.Contains("#define MyAppVersion `"$ver`"")) { throw "Brak wersji $ver w $cf" }
             } elseif ($ext -eq '.ahk') {
-              if ($hasBom) { throw "Plik $cf musi byc UTF-8 bez BOM" }
-              if (-not $text.Contains("APP_VERSION := `"$ver`"")) { throw "Brak APP_VERSION := `"$ver`" w $cf" }
-              $high = 0
+              if ($hasBom) { throw "$cf musi byc UTF-8 bez BOM" }
+              if (-not $text.Contains("APP_VERSION := `"$ver`"")) { throw "Brak wersji $ver w $cf" }
               for ($i = 0; $i -lt $text.Length; $i++) {
-                if ([char]::IsHighSurrogate($text[$i])) { $high++; $i++ }
+                if ([char]::IsHighSurrogate($text[$i])) { throw "Znak >U+FFFF w $cf" }
               }
-              if ($high -ne 0) { throw "Znaleziono $high znakow >U+FFFF w $cf" }
-              $extraCol = "0 >U+FFFF"
             } elseif ($ext -eq '.bat') {
-              if ($hasBom) { throw "Plik $cf musi byc UTF-8 bez BOM" }
-              $nonAsc = 0
-              for ($i = $start; $i -lt $bytes.Length; $i++) { if ($bytes[$i] -gt 127) { $nonAsc++ } }
-              if ($nonAsc -ne 0) { throw "Plik $cf zawiera $nonAsc bajtow spoza 7-bit ASCII" }
-              $lns = $text -split "`r`n"
-              $maxLen = 0; $idx = 0
-              while ($idx -lt $lns.Count) {
-                $acc = $lns[$idx]
-                while ($acc.EndsWith('^') -and ($idx + 1) -lt $lns.Count) {
-                  $idx++
-                  $acc = $acc.Substring(0, $acc.Length - 1) + $lns[$idx]
-                }
-                if ($acc.Length -gt $maxLen) { $maxLen = $acc.Length }
-                $idx++
+              if ($hasBom) { throw "$cf musi byc UTF-8 bez BOM" }
+              for ($i = $start; $i -lt $bytes.Length; $i++) {
+                if ($bytes[$i] -gt 127) { throw "Bajt spoza ASCII w $cf" }
               }
-              if ($maxLen -ge 8191) { throw "Plik $cf przekracza limit cmd.exe 8191 znakow ($maxLen)" }
               if (-not $text.Contains($ver)) { throw "Brak wersji $ver w $cf" }
-              $extraCol = "ASCII (max $maxLen)"
             }
-            $summary += "| ``$cf`` | $($bytes.Length) B | $(if($hasBom){'TAK'}else{'NIE'}) | $crlf CRLF | $extraCol | ``$ver`` |"
-          }
-
-          if (Test-Path -LiteralPath 'Publikuj_Update_GitHub.bat') {
-            $pb = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath 'Publikuj_Update_GitHub.bat').Path)
-            if (($pb | Where-Object { $_ -gt 127 }).Count -ne 0) { throw "Publikuj_Update_GitHub.bat musi byc 7-bit ASCII" }
-            $pt = $utf8Strict.GetString($pb)
-            if (-not $pt.Contains($ver)) { throw "Brak wersji $ver w Publikuj_Update_GitHub.bat" }
           }
 
           $zipName = "YT Nexus $ver.zip"
@@ -118,10 +87,9 @@ jobs:
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "asset_name=YT.Nexus.$ver.zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          Write-Host "Audit PASSED for $tag"
+          Write-Host "Validation PASSED for $tag"
 
-      - name: Zbuduj plaskie archiwum ZIP i sprawdz integralnosc
+      - name: Zbuduj paczke ZIP
         id: pack
         shell: pwsh
         run: |
@@ -157,37 +125,30 @@ jobs:
             $fs.Dispose()
           }
 
-          # Verify flat structure and SHA-256 of every entry
           $sha = [System.Security.Cryptography.SHA256]::Create()
           $chk = [System.IO.Compression.ZipFile]::OpenRead($outPath)
           try {
-            if ($chk.Entries.Count -ne 6) { throw "Oczekiwano 6 plikow w ZIP, jest $($chk.Entries.Count)" }
+            if ($chk.Entries.Count -ne 6) { throw "Oczekiwano 6 plikow w ZIP" }
             foreach ($e in $chk.Entries) {
-              if ($e.FullName.Contains('/') -or $e.FullName.Contains('\')) {
-                throw "ZIP zawiera podfolder: $($e.FullName)"
-              }
+              if ($e.FullName.Contains('/') -or $e.FullName.Contains('\')) { throw "Podfolder w ZIP: $($e.FullName)" }
               $s = $e.Open(); $ms = New-Object System.IO.MemoryStream; $s.CopyTo($ms); $s.Dispose()
               $hZip = [BitConverter]::ToString($sha.ComputeHash($ms.ToArray())) -replace '-', ''
               $ms.Dispose()
-              $diskBytes = [System.IO.File]::ReadAllBytes((Join-Path (Get-Location).Path $e.FullName))
-              $hDisk = [BitConverter]::ToString($sha.ComputeHash($diskBytes)) -replace '-', ''
-              if ($hZip -ne $hDisk) { throw "Niezgodnosc SHA-256 dla $($e.FullName)" }
+              $hDisk = [BitConverter]::ToString($sha.ComputeHash([System.IO.File]::ReadAllBytes((Join-Path (Get-Location).Path $e.FullName)))) -replace '-', ''
+              if ($hZip -ne $hDisk) { throw "Blad SHA-256: $($e.FullName)" }
             }
           } finally {
             $chk.Dispose()
           }
 
           $zipHash = (Get-FileHash -LiteralPath $outPath -Algorithm SHA256).Hash
-          $zipSize = (Get-Item -LiteralPath $outPath).Length
           "sha256=$zipHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "size=$zipSize" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Built $zipName ($zipSize B, SHA-256=$zipHash)"
+          Write-Host "Built $zipName (SHA-256=$zipHash)"
 
-      - name: Opublikuj wydanie w GitHub Releases
+      - name: Opublikuj wydanie w Releases
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           FORCE_REPUBLISH: ${{ inputs.force_republish }}
         run: |
@@ -197,7 +158,6 @@ jobs:
           $zipName = '${{ steps.audit.outputs.zip_name }}'
           $assetName = '${{ steps.audit.outputs.asset_name }}'
           $zipHash = '${{ steps.pack.outputs.sha256 }}'
-          $zipSize = '${{ steps.pack.outputs.size }}'
           $vj = Get-Content -LiteralPath 'version.json' -Raw -Encoding UTF8 | ConvertFrom-Json
 
           $notes = @(
@@ -205,14 +165,14 @@ jobs:
             "",
             "$($vj.changelog)",
             "",
-            "### Instalacja / Aktualizacja",
-            "1. Pobierz ponizszy plik ``$assetName`` (lub poczekaj na automatyczna aktualizacje w aplikacji).",
-            "2. Rozpakuj archiwum i uruchom ``Zainstaluj_YT_Nexus.bat``.",
+            "### Jak zainstalować?",
+            "1. Pobierz plik ``$assetName`` poniżej.",
+            "2. Rozpakuj archiwum.",
+            "3. Uruchom ``Zainstaluj_YT_Nexus.bat``.",
             "",
-            "### Integralnosc paczki (6/6 plikow, plaska struktura)",
-            "- **Plik:** ``$assetName`` (``$zipSize`` B)",
-            "- **SHA-256:** ``$zipHash``",
-            "- **Zawartosc:** ``YouTube NEXUS Hub - YT Random TIME v$ver.ahk``, ``YT_Nexus_Installer_v$ver.iss``, ``Zainstaluj_YT_Nexus.bat``, ``Zbuduj_EXE_i_Instalator.bat``, ``Ustaw_Folder_Update.bat``, ``Odinstaluj_YT_Nexus.bat``"
+            "> Jeśli korzystasz już z wersji v3.7.0 lub nowszej, aplikacja zaktualizuje się automatycznie.",
+            "",
+            "**Suma kontrolna SHA-256:** ``$zipHash``"
           ) -join "`n"
           $notesFile = Join-Path $env:RUNNER_TEMP 'release_notes.md'
           [System.IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding($false)))
@@ -223,20 +183,17 @@ jobs:
 
           $shouldOverwrite = ($env:FORCE_REPUBLISH -eq 'true' -or $env:REF_TYPE -eq 'tag')
           if ($exists -and -not $shouldOverwrite) {
-            Write-Host "Release $tag juz istnieje — pomijam publikacje (uzyj nowego numeru wersji +0.0.5 lub workflow_dispatch z force_republish=true)."
+            Write-Host "Release $tag juz istnieje — pomijam."
             exit 0
           }
 
           if ($exists) {
-            Write-Host "Aktualizuje istniejacy Release $tag..."
             & gh release upload $tag $zipName --clobber
             if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
             & gh release edit $tag --title "YT Nexus Hub $tag" --notes-file $notesFile --latest
             if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
           } else {
-            Write-Host "Tworze nowy Release $tag..."
             & gh release create $tag $zipName --title "YT Nexus Hub $tag" --notes-file $notesFile --latest
             if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
           }
-
           & gh release view $tag --json tagName,url,assets

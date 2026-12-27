@@ -1,8 +1,8 @@
-﻿; Inno Setup Script — YT Nexus Hub v3.7.5
+﻿; Inno Setup Script — YT Nexus Hub v3.8.0
 ; Kompilacja: kliknij prawym -> Compile (lub uruchom Zbuduj_EXE_i_Instalator.bat)
 
 #define MyAppName "YT Nexus Hub"
-#define MyAppVersion "3.7.5"
+#define MyAppVersion "3.8.0"
 #define MyAppPublisher "YT Nexus"
 #define MyAppExeName "YT_Nexus_Hub.exe"
 
@@ -77,11 +77,8 @@ var
 begin
   Exec('taskkill.exe', '/F /IM YT_Nexus_Hub.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec('taskkill.exe', '/F /IM "YouTube NEXUS Hub.exe"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec('powershell.exe',
-    '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ''^(YT_Nexus_Hub|YouTube NEXUS Hub|AutoHotkey).*\.exe$'' -and $_.CommandLine -match ''YT_Nexus_Hub|YouTube NEXUS Hub|\.nexus_core\.ahk'' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"',
-    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /FI "WINDOWTITLE eq YT Nexus Hub*"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
-
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   ZamknijProcesyYTNexus();
