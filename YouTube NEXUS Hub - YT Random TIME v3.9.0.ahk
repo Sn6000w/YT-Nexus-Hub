@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 3.8.5.0
-;@Ahk2Exe-SetProductVersion 3.8.5.0
+;@Ahk2Exe-SetVersion 3.9.0.0
+;@Ahk2Exe-SetProductVersion 3.9.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "3.8.5"
+APP_VERSION := "3.9.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -66,7 +66,7 @@ updVis := 0.0
 updOczekujacyPlik := ""
 updOczekujacaWersja := ""
 optUpdateZrodlo := "github" ; "github" (domyślnie) lub "zip"
-optGithubRepo := "Sn6000w/YT-Nexus-Hub"
+GITHUB_REPO := "Sn6000w/YT-Nexus-Hub" ; Stałe, fabryczne repozytorium aktualizacji (zablokowane przed zmianą)
 ghAsyncReq := 0
 ghAsyncGen := 0
 ghAsyncStart := 0
@@ -76,8 +76,6 @@ ghAsyncVer := ""
 ghAsyncUrl := ""
 ghAsyncExt := ""
 ostatniCheckGitHubTick := 0
-updPoleRepo := 0
-updRepoStatus := ""
 
 if !A_IsCompiled {
     if FileExist(A_ScriptDir "\yt_nexus.ico") {
@@ -352,7 +350,7 @@ A_TrayMenu.Add()
 A_TrayMenu.Add("Dodaj link YT ze schowka", (*) => DodajZeSchowka(true))
 A_TrayMenu.Add("Sprawdź aktualizacje", (*) => SprawdzAktualizacje(true))
 A_TrayMenu.Add(menuUpdSrc, (*) => PrzelaczZrodloAktualizacji())
-A_TrayMenu.Add("Ustaw repozytorium GitHub...", (*) => OtworzModalRepoGitHub())
+A_TrayMenu.Add("Otwórz wydania na GitHub", (*) => OtworzWydaniaGitHub())
 A_TrayMenu.Add("Zmień folder aktualizacji (ZIP)", (*) => WybierzFolderAktualizacjiGUI())
 A_TrayMenu.Add("Napraw skróty (Pulpit / Menu Start)", (*) => NaprawSkrotyAplikacji())
 A_TrayMenu.Add()
@@ -604,9 +602,6 @@ okno.SetFont("s9.5 Norm", "Consolas")
 aiPoleKlucz := okno.Add("Edit", "x0 y0 w100 h22 Hidden -E0x200 Background0B112B cF8FAFC", "")
 aiPoleKlucz.OnEvent("Focus", (*) => (nagrywanieSkrotu != "" ? AnulujNagrywanieSkrotu() : 0))
 
-okno.SetFont("s9.5 Norm", "Consolas")
-updPoleRepo := okno.Add("Edit", "x0 y0 w100 h22 Hidden -E0x200 Background0B112B cF8FAFC", "")
-updPoleRepo.OnEvent("Focus", (*) => (nagrywanieSkrotu != "" ? AnulujNagrywanieSkrotu() : 0))
 
 
 
@@ -795,7 +790,7 @@ ZwolnijSpriteyPoswiaty() {
 }
 
 ZastosujMotyw(plynnie := false) {
-    global okno, poleLink, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, updPoleRepo, oknoOtwarte, oknoZminimalizowane, modalTryb
+    global okno, poleLink, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, oknoOtwarte, oknoZminimalizowane, modalTryb
     global cursorSprite
     global palStart, palCel, themeMix, bgDC, bgPrevDC, physW, physH, fnBitBlt, fnAlphaBlend
     nowaPal := PobierzPaleteMotywu()
@@ -830,8 +825,6 @@ ZastosujMotyw(plynnie := false) {
         try aiPoleWynik.Opt("+Background" ArgbNaHex6(nowaPal.bg1))
     if aiPoleKlucz
         try aiPoleKlucz.Opt("+Background" ArgbNaHex6(nowaPal.inputBg))
-    if updPoleRepo
-        try updPoleRepo.Opt("+Background" ArgbNaHex6(nowaPal.inputBg))
     if (oknoOtwarte && !oknoZminimalizowane) {
         if (modalTryb = "") {
             try DllCall("RedrawWindow", "ptr", poleLink.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
@@ -843,9 +836,6 @@ ZastosujMotyw(plynnie := false) {
         } else if (modalTryb = "aiKey") {
             if aiPoleKlucz
                 try DllCall("RedrawWindow", "ptr", aiPoleKlucz.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
-        } else if (modalTryb = "updRepo") {
-            if updPoleRepo
-                try DllCall("RedrawWindow", "ptr", updPoleRepo.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
         }
     }
 
@@ -5307,7 +5297,7 @@ WczytajUstawienia() {
     global optPrzegladarka, optMotyw, customAccent1, customAccent2, customStyl, customPrzezr
     global presetyStron, aktywnyPresetIdx, splitCol, splitYR, splitV
     global oknoZmaksymalizowane, winBazX, winBazY, winMaPozycje
-    global optGeminiApiKey, optGeminiModel, optUpdateZrodlo, optGithubRepo
+    global optGeminiApiKey, optGeminiModel, optUpdateZrodlo
 
     try aktywnyY := (Integer(RegRead(regUstawienia, "AktywnyY")) = 1)
     try aktywnyR := (Integer(RegRead(regUstawienia, "AktywnyR")) = 1)
@@ -5346,17 +5336,8 @@ WczytajUstawienia() {
     try optUpdateZrodlo := StrLower(Trim(RegRead(regUstawienia, "UpdateZrodlo")))
     if (optUpdateZrodlo != "zip")
         optUpdateZrodlo := "github"
-    regRepo := ""
-    try regRepo := Trim(RegRead(regUstawienia, "GithubRepo"))
-    if (regRepo != "") {
-        normR := NormalizujRepoGitHub(regRepo)
-        if (normR != "" && StrLower(normR) = "yt-nexus-hub/yt-nexus-hub") {
-            optGithubRepo := "Sn6000w/YT-Nexus-Hub"
-            try RegWrite(optGithubRepo, "REG_SZ", regUstawienia, "GithubRepo")
-        } else if (normR != "") {
-            optGithubRepo := normR
-        }
-    }
+    ; Usuń ewentualny stary klucz GithubRepo — repozytorium jest ustawione fabrycznie i zablokowane
+    try RegDelete(regUstawienia, "GithubRepo")
 
     try oknoZmaksymalizowane := (Integer(RegRead(regUstawienia, "WinMax")) = 1)
     try {
@@ -5479,7 +5460,7 @@ ZapiszUstawienia() {
     global optPrzegladarka, optMotyw, customAccent1, customAccent2, customStyl, customPrzezr
     global presetyStron, aktywnyPresetIdx, splitCol, splitYR, splitV
     global oknoZmaksymalizowane, winBazX, winBazY, winMaPozycje
-    global optGeminiApiKey, optGeminiModel, optUpdateZrodlo, optGithubRepo
+    global optGeminiApiKey, optGeminiModel, optUpdateZrodlo
 
     try {
         RegWrite(aktywnyY ? 1 : 0, "REG_DWORD", regUstawienia, "AktywnyY")
@@ -5515,7 +5496,6 @@ ZapiszUstawienia() {
         RegWrite(optGeminiApiKey, "REG_SZ", regUstawienia, "GeminiApiKey")
         RegWrite(optGeminiModel, "REG_SZ", regUstawienia, "GeminiModel")
         RegWrite(optUpdateZrodlo, "REG_SZ", regUstawienia, "UpdateZrodlo")
-        RegWrite(optGithubRepo, "REG_SZ", regUstawienia, "GithubRepo")
         RegWrite(aktywnyPresetIdx, "REG_DWORD", regUstawienia, "AktywnyPresetIdx")
         RegWrite(Round(splitCol * 1000), "REG_DWORD", regUstawienia, "SplitCol")
         RegWrite(Round(splitYR * 1000), "REG_DWORD", regUstawienia, "SplitYR")
@@ -6116,28 +6096,9 @@ OnWM_GetMinMaxInfo(wParam, lParam, msg, hwnd) {
 }
 
 OnWM_KeyDown(wParam, lParam, msg, hwnd) {
-    global okno, modalTryb, modalZamykanie, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, updPoleRepo
+    global okno, modalTryb, modalZamykanie, aiPoleWejscie, aiPoleWynik, aiPoleKlucz
     if (modalTryb = "" || modalZamykanie)
         return
-    if (modalTryb = "updRepo") {
-        czyWRepo := (hwnd = okno.Hwnd || (updPoleRepo && hwnd = updPoleRepo.Hwnd))
-        if czyWRepo {
-            if (wParam = 27) {
-                OdtworzDzwiekUI("click")
-                ZamknijModalOverlay(false)
-                return 0
-            }
-            if (wParam = 13) {
-                ZapiszModalRepoGitHub()
-                return 0
-            }
-            if (wParam = 65 && GetKeyState("Control", "P") && !GetKeyState("Alt", "P") && updPoleRepo && hwnd = updPoleRepo.Hwnd) {
-                DllCall("SendMessageW", "ptr", hwnd, "uint", 0x00B1, "uptr", 0, "ptr", -1)
-                return 0
-            }
-        }
-        return
-    }
     if (modalTryb = "aiKey") {
         czyWKlucz := (hwnd = okno.Hwnd || (aiPoleKlucz && hwnd = aiPoleKlucz.Hwnd))
         if czyWKlucz {
@@ -6194,13 +6155,10 @@ OnWM_KeyDown(wParam, lParam, msg, hwnd) {
 }
 
 OnWM_Char(wParam, lParam, msg, hwnd) {
-    global modalTryb, modalZamykanie, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, updPoleRepo
+    global modalTryb, modalZamykanie, aiPoleWejscie, aiPoleWynik, aiPoleKlucz
     if (modalTryb = "" || modalZamykanie)
         return
-    if (modalTryb = "updRepo" && updPoleRepo && hwnd = updPoleRepo.Hwnd) {
-        if (wParam = 13 || wParam = 27 || wParam = 1)
-            return 0
-    } else if (modalTryb = "aiKey" && aiPoleKlucz && hwnd = aiPoleKlucz.Hwnd) {
+    if (modalTryb = "aiKey" && aiPoleKlucz && hwnd = aiPoleKlucz.Hwnd) {
         if (wParam = 13 || wParam = 27 || wParam = 1) ; Enter / Esc / Ctrl+A (brak systemowego dźwięku błędu)
             return 0
     } else if (modalTryb = "ai") {
@@ -6217,7 +6175,7 @@ OnWM_Char(wParam, lParam, msg, hwnd) {
 }
 
 ZastosujNowyRozmiarOkna(noweW, noweH, pelneOdswiezenie := true) {
-    global okno, poleLink, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, updPoleRepo, oknoOtwarte, oknoZminimalizowane, modalTryb
+    global okno, poleLink, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, oknoOtwarte, oknoZminimalizowane, modalTryb
     global physW, physH
 
     if (noweW < 200 || noweH < 200)
@@ -6238,9 +6196,6 @@ ZastosujNowyRozmiarOkna(noweW, noweH, pelneOdswiezenie := true) {
             } else if (modalTryb = "aiKey") {
                 if aiPoleKlucz
                     try DllCall("RedrawWindow", "ptr", aiPoleKlucz.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
-            } else if (modalTryb = "updRepo") {
-                if updPoleRepo
-                    try DllCall("RedrawWindow", "ptr", updPoleRepo.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
             }
         }
     }
@@ -6612,7 +6567,7 @@ OnWM_RButtonDown(wParam, lParam, msg, hwnd) {
         return 0
     }
     if (id = "btnUpdateSrc" || id = "btnUpdateDir") {
-        OtworzModalRepoGitHub()
+        OtworzKonfiguracjeZrodlaAktualizacji()
         return 0
     }
 }
@@ -6857,8 +6812,6 @@ ObsluzKlikModala(mx, my) {
         ObsluzKlikModalaAI(mId, mx, my)
     } else if (modalTryb = "aiKey") {
         ObsluzKlikModalaKluczAI(mId)
-    } else if (modalTryb = "updRepo") {
-        ObsluzKlikModalaRepoGitHub(mId)
     }
     return 0
 }
@@ -8412,10 +8365,10 @@ RysujModalOverlay(g, pal, pulse, mixA) {
     global pSharedPen, fnSetPenColor, fnSetPenWidth, fnDrawLine
 
     eased := 1.0 - (1.0 - Clamp(modalAnim, 0.0, 1.0)) ** 3
-    slideY := (modalTryb = "ai" || modalTryb = "aiKey" || modalTryb = "updRepo") ? 0.0 : ((1.0 - eased) * 14.0)
+    slideY := (modalTryb = "ai" || modalTryb = "aiKey") ? 0.0 : ((1.0 - eased) * 14.0)
     hovOf := (id) => modalHoverAnim.Has(id) ? modalHoverAnim[id] : 0.0
 
-    bgA := Round((modalTryb = "ai" || modalTryb = "aiKey" || modalTryb = "updRepo" ? 214 : 178) * eased)
+    bgA := Round((modalTryb = "ai" || modalTryb = "aiKey" ? 214 : 178) * eased)
     RysujZaokraglonyRect(g, -4, -4, uiW + 8, uiH + 8, 0, (bgA << 24) | 0x040611, 0, 0)
 
     hbs := []
@@ -8656,8 +8609,6 @@ RysujModalOverlay(g, pal, pulse, mixA) {
         RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs)
     } else if (modalTryb = "aiKey") {
         RysujModalKluczAI(g, pal, pulse, mixA, eased, hovOf, hbs)
-    } else if (modalTryb = "updRepo") {
-        RysujModalRepoGitHub(g, pal, pulse, mixA, eased, hovOf, hbs)
     }
 
     modalHitboxes := hbs
@@ -9314,33 +9265,23 @@ MigrujZPulituJesliTrzeba() {
     return UruchomSkryptCleanupBat(cmds, mojPid)
 }
 
-NormalizujRepoGitHub(tekst) {
-    t := Trim(tekst, ' "`t`r`n/')
-    if (t = "")
-        return ""
-    t := RegExReplace(t, "i)^https?://(?:www\.)?github\.com/")
-    t := RegExReplace(t, "i)^github\.com/")
-    t := RegExReplace(t, "i)\.git$")
-    czesci := StrSplit(t, "/")
-    if (czesci.Length >= 2) {
-        owner := Trim(czesci[1])
-        repo := Trim(czesci[2])
-        if RegExMatch(owner, "^[A-Za-z0-9_.\-]+$") && RegExMatch(repo, "^[A-Za-z0-9_.\-]+$")
-            return owner "/" repo
-    }
-    return ""
+OtworzWydaniaGitHub() {
+    global GITHUB_REPO
+    try Run("https://github.com/" GITHUB_REPO "/releases")
+    LogujZdarzenie("ACT", "Otwarto oficjalne wydania GitHub: " GITHUB_REPO)
+    PokazHUD("Oficjalne wydania GitHub (" GITHUB_REPO ")", PobierzPaleteMotywu().accent2)
 }
 
 PrzelaczZrodloAktualizacji() {
-    global optUpdateZrodlo, optGithubRepo
+    global optUpdateZrodlo, GITHUB_REPO
     AnulujZapytanieGitHubAsync()
     optUpdateZrodlo := (optUpdateZrodlo = "github") ? "zip" : "github"
     ZapiszUstawienia()
     OdswiezMenuTray()
     OdtworzDzwiekUI("preset")
     if (optUpdateZrodlo = "github") {
-        LogujZdarzenie("ACT", "Źródło aktualizacji: GitHub (" optGithubRepo ")")
-        PokazHUD("Aktualizacje: GitHub (" optGithubRepo ")", PobierzPaleteMotywu().accent2)
+        LogujZdarzenie("ACT", "Źródło aktualizacji: GitHub (" GITHUB_REPO ")")
+        PokazHUD("Aktualizacje: GitHub (" GITHUB_REPO ")", PobierzPaleteMotywu().accent2)
     } else {
         LogujZdarzenie("ACT", "Źródło aktualizacji: Lokalny folder ZIP")
         PokazHUD("Aktualizacje: Lokalny folder ZIP", PobierzPaleteMotywu().accent1)
@@ -9350,218 +9291,9 @@ PrzelaczZrodloAktualizacji() {
 OtworzKonfiguracjeZrodlaAktualizacji() {
     global optUpdateZrodlo
     if (optUpdateZrodlo = "github")
-        OtworzModalRepoGitHub()
+        OtworzWydaniaGitHub()
     else
         WybierzFolderAktualizacjiGUI()
-}
-
-OtworzModalRepoGitHub() {
-    global okno, poleLink, updPoleRepo, optGithubRepo, updRepoStatus
-    global oknoOtwarte, oknoZminimalizowane, modalTryb, modalZamykanie, modalAnim, modalHoverId, modalHoverAnim
-    global nagrywanieSkrotu, ostatniInterwalAnim
-
-    if (nagrywanieSkrotu != "")
-        AnulujNagrywanieSkrotu()
-    if (modalTryb = "motyw")
-        ZamknijModalOverlay(true, true)
-    if (!oknoOtwarte || oknoZminimalizowane)
-        PokazOknoPlynnie(true)
-
-    UkryjKontrolkiAI()
-    try DllCall("ShowWindow", "ptr", poleLink.Hwnd, "int", 0)
-    OdtworzDzwiekUI("click")
-
-    pal := PobierzPaleteMotywu()
-    if updPoleRepo {
-        try updPoleRepo.Opt("+Background" ArgbNaHex6(pal.inputBg))
-        updPoleRepo.Value := optGithubRepo
-    }
-    updRepoStatus := "Wpisz owner/repo lub wklej pełny link https://github.com/..."
-
-    modalTryb := "updRepo"
-    modalZamykanie := false
-    modalAnim := 1.0
-    modalHoverId := ""
-    modalHoverAnim := Map()
-
-    DopasujKontrolkiAI()
-    if updPoleRepo {
-        try DllCall("ShowWindow", "ptr", updPoleRepo.Hwnd, "int", 5)
-        try DllCall("RedrawWindow", "ptr", updPoleRepo.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
-    }
-    if (ostatniInterwalAnim != 7) {
-        ostatniInterwalAnim := 7
-        SetTimer(AnimTick, 7)
-    }
-    RenderUI()
-    if updPoleRepo {
-        try updPoleRepo.Focus()
-        try PostMessage(0x00B1, 0, -1, , updPoleRepo.Hwnd)
-    }
-}
-
-ZapiszModalRepoGitHub() {
-    global updPoleRepo, optGithubRepo, optUpdateZrodlo, updRepoStatus, ostatniCheckGitHubTick
-    raw := updPoleRepo ? Trim(updPoleRepo.Value) : ""
-    norm := NormalizujRepoGitHub(raw)
-    if (norm = "") {
-        updRepoStatus := "Błędny format — użyj np. TwojNick/YT-Nexus-Hub"
-        OdtworzDzwiekUI("warn")
-        RenderUI()
-        return
-    }
-    optGithubRepo := norm
-    optUpdateZrodlo := "github"
-    ostatniCheckGitHubTick := 0
-    ZapiszUstawienia()
-    OdswiezMenuTray()
-    OdtworzDzwiekUI("update")
-    LogujZdarzenie("OK", "Zapisano repozytorium GitHub: " optGithubRepo)
-    PokazHUD("Repozytorium GitHub: " optGithubRepo, PobierzPaleteMotywu().autoAccent)
-    ZamknijModalOverlay(false)
-    SetTimer(() => SprawdzAktualizacje(true), -350)
-}
-
-RysujModalRepoGitHub(g, pal, pulse, mixA, eased, hovOf, hbs) {
-    global modalCardRect, czcionki, formaty, optUpdateZrodlo, optGithubRepo, updRepoStatus
-    global pSharedPen, fnSetPenColor, fnSetPenWidth, fnDrawLine
-
-    gr := ObliczGeometrieKluczaAI()
-    mx := gr.mx, my := gr.my, mw := gr.mw, mh := gr.mh
-    modalCardRect := { x: mx, y: my, w: mw, h: mh }
-
-    bdrCol := MieszajKolor(pal.accent1, pal.accent2, mixA)
-    RysujZewnetrznaPoswiateKarty(g, mx, my, mw, mh, 22, bdrCol, 0.70 * eased)
-    RysujZaokraglonyRect(g, mx - 10, my - 4, mw + 20, mh + 20, 26, (Round(145 * eased) << 24) | 0x000000, 0, 0)
-    RysujZaokraglonyGradientRect(g, mx, my, mw, mh, 22,
-        (Round(250 * eased) << 24) | (pal.bg1 & 0xFFFFFF),
-        (Round(250 * eased) << 24) | (pal.bg2 & 0xFFFFFF),
-        (Round(210 * eased) << 24) | (bdrCol & 0xFFFFFF), 1.45)
-
-    WypelnijKolo(g, mx + 20, my + 16, 40, (0x28 << 24) | (pal.accent2 & 0xFFFFFF))
-    RysujZaokraglonyGradientRect(g, mx + 24, my + 20, 32, 32, 16, pal.accent1, pal.accent2, 0x90FFFFFF, 1.0)
-    RysujIkoneWektorowaAI(g, "export", mx + 40.0, my + 36.0, 0xFFFFFFFF, 5.4)
-
-    clX := mx + mw - 48
-    hCl := hovOf("urClose")
-    RysujZaokraglonyRect(g, clX, my + 20, 28, 28, 14,
-        MieszajKolor(pal.glassBg, 0xCCF43F5E, hCl), MieszajKolor(0x4CFFFFFF, 0xF0FFFFFF, hCl), 1.0)
-    RysujTekst(g, "✕", clX, my + 20, 28, 28, czcionki["tiny"], 0xFFF8FAFC, formaty["center"])
-    hbs.Push({ id: "urClose", x: clX, y: my + 20, w: 28, h: 28 })
-
-    czyGH := (optUpdateZrodlo = "github")
-    stCol := czyGH ? pal.autoAccent : pal.accent1
-    stW := 94.0, stX := clX - 10 - stW
-    hdrRW := Max(120.0, stX - (mx + 66.0) - 8.0)
-    RysujTekst(g, "Źródło aktualizacji (GitHub / ZIP)", mx + 66, my + 16, hdrRW, 22, czcionki["cardH"], 0xFFFFFFFF, formaty["leftM"])
-    RysujTekst(g, "Domyślnie GitHub Releases + version.json lub lokalny folder ZIP", mx + 66, my + 39, hdrRW, 16, czcionki["tiny"], 0xFF94A3B8, formaty["leftM"])
-    RysujZaokraglonyRect(g, stX, my + 22, stW, 24, 12, (0x3A << 24) | (stCol & 0xFFFFFF), (0x88 << 24) | (stCol & 0xFFFFFF), 0.95)
-    WypelnijKolo(g, stX + 11, my + 31, 6, stCol)
-    RysujTekst(g, czyGH ? "GitHub" : "ZIP", stX + 18, my + 22, stW - 22, 24, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
-
-    DllCall(fnSetPenColor, "ptr", pSharedPen, "uint", (0x28 << 24) | (pal.accent3 & 0xFFFFFF))
-    DllCall(fnSetPenWidth, "ptr", pSharedPen, "float", 1.0)
-    DllCall(fnDrawLine, "ptr", g, "ptr", pSharedPen, "float", mx + 24, "float", my + 66, "float", mx + mw - 24, "float", my + 66)
-
-    RysujTekst(g, "Publiczne repozytorium GitHub (owner/repo lub URL):", mx + 24, my + 84, mw - 48, 20, czcionki["pill"], 0xFFE2E8F0, formaty["leftM"])
-    RysujZaokraglonyRect(g, gr.inBoxX, gr.inBoxY, gr.inBoxW, gr.inBoxH, 14, pal.inputBg, (0x88 << 24) | (pal.accent2 & 0xFFFFFF), 1.2)
-    hClrR := hovOf("urClearInput")
-    RysujTekst(g, "×", gr.inBoxX + gr.inBoxW - 30, gr.inBoxY + 5, 26, 28, czcionki["cardH"],
-        MieszajKolor(0xFF64748B, 0xFFF8FAFC, hClrR), formaty["center"])
-    hbs.Push({ id: "urClearInput", x: gr.inBoxX + gr.inBoxW - 30, y: gr.inBoxY + 4, w: 26, h: 30 })
-
-    pY := gr.inBoxY + gr.inBoxH + 14.0
-    pGap := 8.0
-    pW := Floor((gr.inBoxW - pGap * 2.0) / 3.0)
-    pX1 := gr.inBoxX
-    pX2 := pX1 + pW + pGap
-    pX3 := pX2 + pW + pGap
-    pW3 := (gr.inBoxX + gr.inBoxW) - pX3
-
-    urPills := [
-        { id: "urPaste",  x: pX1, w: pW,  ico: "copy",   txt: "Wklej link/repo" },
-        { id: "urOpen",   x: pX2, w: pW,  ico: "export", txt: "Otwórz GitHub" },
-        { id: "urFolder", x: pX3, w: pW3, ico: "target", txt: "Folder ZIP..." }
-    ]
-    for up in urPills {
-        hP := hovOf(up.id)
-        pyL := pY - 1.2 * hP
-        RysujZaokraglonyRect(g, up.x, pyL, up.w, 30, 15,
-            MieszajKolor(pal.glassBg, (0x9C << 24) | (pal.accent2 & 0xFFFFFF), hP),
-            MieszajKolor((0x56 << 24) | (pal.cardBorder & 0xFFFFFF), 0xE8FFFFFF, hP), 1.0)
-        RysujIkoneWektorowaAI(g, up.ico, up.x + 17.0, pyL + 15.0, MieszajKolor(pal.accent2, 0xFFFFFFFF, hP), 4.6)
-        RysujTekst(g, up.txt, up.x + 25, pyL, up.w - 30, 30, czcionki["tiny"], 0xFFF8FAFC, formaty["center"])
-        hbs.Push({ id: up.id, x: up.x, y: pY, w: up.w, h: 30 })
-    }
-
-    infY := pY + 42.0
-    RysujZaokraglonyRect(g, gr.inBoxX, infY, gr.inBoxW, 28, 12, (0x62 << 24) | (pal.glassBg & 0xFFFFFF), (0x34 << 24) | (pal.cardBorder & 0xFFFFFF), 0.9)
-    WypelnijKolo(g, gr.inBoxX + 12, infY + 11, 6, pal.accent2)
-    RysujTekst(g, updRepoStatus, gr.inBoxX + 24, infY, gr.inBoxW - 34, 28, czcionki["tiny"], 0xFFB8C5DB, formaty["leftM"])
-
-    ftY := my + mh - 52.0
-    hSw := hovOf("urModeZip")
-    RysujZaokraglonyRect(g, mx + 24, ftY - 1.2 * hSw, 162, 34, 17,
-        MieszajKolor(pal.glassBg, (0x9C << 24) | (pal.accent1 & 0xFFFFFF), hSw), MieszajKolor(pal.cardBorder, 0xF0FFFFFF, hSw), 1.0)
-    RysujTekst(g, czyGH ? "Przełącz na ZIP" : "Przełącz na GitHub", mx + 24, ftY - 1.2 * hSw, 162, 34, czcionki["tiny"], 0xFFF8FAFC, formaty["center"])
-    hbs.Push({ id: "urModeZip", x: mx + 24, y: ftY, w: 162, h: 34 })
-
-    hCan := hovOf("urCancel")
-    RysujZaokraglonyRect(g, mx + mw - 246, ftY - 1.2 * hCan, 92, 34, 17,
-        MieszajKolor(pal.glassBg, 0x88334155, hCan), MieszajKolor(0x48FFFFFF, 0xD8FFFFFF, hCan), 1.0)
-    RysujTekst(g, "Anuluj", mx + mw - 246, ftY - 1.2 * hCan, 92, 34, czcionki["tiny"], 0xFFE2E8F0, formaty["center"])
-    hbs.Push({ id: "urCancel", x: mx + mw - 246, y: ftY, w: 92, h: 34 })
-
-    hSv := hovOf("urSave")
-    RysujZaokraglonyGradientRect(g, mx + mw - 146, ftY - 1.4 * hSv, 122, 34, 17,
-        MieszajKolor(pal.accent1, 0xFFFFFFFF, hSv * 0.16),
-        MieszajKolor(pal.accent2, 0xFFFFFFFF, hSv * 0.16), 0xC8FFFFFF, 1.05)
-    RysujTekst(g, "Zapisz repo", mx + mw - 146, ftY - 1.4 * hSv, 122, 34, czcionki["pill"], 0xFFFFFFFF, formaty["center"])
-    hbs.Push({ id: "urSave", x: mx + mw - 146, y: ftY, w: 122, h: 34 })
-}
-
-ObsluzKlikModalaRepoGitHub(mId) {
-    global updPoleRepo, optGithubRepo, updRepoStatus
-    switch mId {
-        case "urClose", "urCancel":
-            OdtworzDzwiekUI("click")
-            ZamknijModalOverlay(false)
-        case "urSave":
-            ZapiszModalRepoGitHub()
-        case "urClearInput":
-            OdtworzDzwiekUI("click")
-            if updPoleRepo {
-                updPoleRepo.Value := ""
-                try updPoleRepo.Focus()
-            }
-            updRepoStatus := "Wpisz owner/repo, np. TwojNick/YT-Nexus-Hub"
-        case "urPaste":
-            sch := Trim(A_Clipboard)
-            norm := NormalizujRepoGitHub(sch)
-            if (norm != "" && updPoleRepo) {
-                updPoleRepo.Value := norm
-                updRepoStatus := "Rozpoznano repo: " norm " — kliknij 'Zapisz repo'"
-                OdtworzDzwiekUI("preset")
-                try updPoleRepo.Focus()
-            } else {
-                updRepoStatus := "Schowek nie zawiera poprawnego adresu repo GitHub"
-                OdtworzDzwiekUI("warn")
-            }
-        case "urOpen":
-            OdtworzDzwiekUI("click")
-            curR := updPoleRepo ? NormalizujRepoGitHub(updPoleRepo.Value) : ""
-            if (curR = "")
-                curR := optGithubRepo
-            try Run("https://github.com/" curR)
-            PokazHUD("Otwarto GitHub: " curR, PobierzPaleteMotywu().accent2)
-        case "urFolder":
-            OdtworzDzwiekUI("click")
-            ZamknijModalOverlay(false, true)
-            WybierzFolderAktualizacjiGUI()
-        case "urModeZip":
-            PrzelaczZrodloAktualizacji()
-            ZamknijModalOverlay(false)
-    }
 }
 
 AnulujZapytanieGitHubAsync() {
@@ -9584,7 +9316,7 @@ SprawdzAktualizacje(recznie := false) {
 }
 
 SprawdzGitHubAktualizacje(recznie := false) {
-    global APP_VERSION, optGithubRepo, autoUpdateWToku, updAnimTryb, updAnimT, updAnimPhase
+    global APP_VERSION, GITHUB_REPO, autoUpdateWToku, updAnimTryb, updAnimT, updAnimPhase
     global ghAsyncFaza, ostatniCheckGitHubTick, oknoOtwarte, oknoZminimalizowane, ostatniInterwalAnim
 
     if (autoUpdateWToku || updAnimTryb = "check" || updAnimTryb = "found" || ghAsyncFaza != "") {
@@ -9600,15 +9332,7 @@ SprawdzGitHubAktualizacje(recznie := false) {
     if (!recznie && ostatniCheckGitHubTick > 0 && (A_TickCount - ostatniCheckGitHubTick < 900000))
         return
 
-    repo := NormalizujRepoGitHub(optGithubRepo)
-    if (repo = "") {
-        if recznie {
-            OdtworzDzwiekUI("warn")
-            LogujZdarzenie("WARN", "Nie ustawiono poprawnego repozytorium GitHub")
-            OtworzModalRepoGitHub()
-        }
-        return
-    }
+    repo := GITHUB_REPO
 
     ostatniCheckGitHubTick := A_TickCount
     if recznie {
@@ -9669,7 +9393,7 @@ ZakonczBladGitHub(recznie, komunikat) {
 }
 
 SprawdzGitHubAsync() {
-    global APP_VERSION, optGithubRepo, ghAsyncReq, ghAsyncGen, ghAsyncStart, ghAsyncFaza, ghAsyncRecznie
+    global APP_VERSION, GITHUB_REPO, ghAsyncReq, ghAsyncGen, ghAsyncStart, ghAsyncFaza, ghAsyncRecznie
     global ghAsyncVer, ghAsyncUrl, ghAsyncExt
     global updAnimTryb, updAnimT, updOczekujacyPlik, updOczekujacaWersja
     global oknoOtwarte, oknoZminimalizowane, ostatniInterwalAnim
@@ -9709,7 +9433,7 @@ SprawdzGitHubAsync() {
     status := 0
     try status := req.Status
     pal := PobierzPaleteMotywu()
-    repo := NormalizujRepoGitHub(optGithubRepo)
+    repo := GITHUB_REPO
 
     if (faza = "release") {
         if (status = 200) {
@@ -9772,7 +9496,7 @@ SprawdzGitHubAsync() {
 
     if (faza = "manifest") {
         if (status != 200) {
-            ZakonczBladGitHub(rec, "GitHub (" repo "): brak wydania (HTTP " status ") — ustaw repo lub przełącz na ZIP")
+            ZakonczBladGitHub(rec, "GitHub (" repo "): brak wydania (HTTP " status ") — sprawdź połączenie lub przełącz na ZIP")
             return
         }
         body := WyciagnijTekstUTF8ZResponse(req)
@@ -10402,7 +10126,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                 LogujZdarzenie("WARN", "Nie udało się rozpakować paczki v" nowaWersja " (może jeszcze się pobiera)")
                 return "retry"
             }
-            znajdzPlikiPaczki() {
+            Loop 3 {
                 nowyAhk := ""
                 nowyExe := ""
                 Loop Files, tempDir "\*.ahk", "R" {
@@ -10417,17 +10141,15 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                         break
                     }
                 }
-            }
-            znajdzPlikiPaczki()
-            if (nowyExe = "" && nowyAhk = "") {
-                Sleep 180
-                znajdzPlikiPaczki()
-            }
-            if (nowyExe = "" && nowyAhk = "") {
-                psCmd := "Expand-Archive -LiteralPath '" StrReplace(sciezkaPliku, "'", "''") "' -DestinationPath '" StrReplace(tempDir, "'", "''") "' -Force"
-                try RunWait('powershell.exe -NoProfile -Command "' psCmd '"', , "Min")
-                Sleep 150
-                znajdzPlikiPaczki()
+                if (nowyExe != "" || nowyAhk != "")
+                    break
+                if (A_Index = 1) {
+                    Sleep 180
+                } else if (A_Index = 2) {
+                    psCmd := "Expand-Archive -LiteralPath '" StrReplace(sciezkaPliku, "'", "''") "' -DestinationPath '" StrReplace(tempDir, "'", "''") "' -Force"
+                    try RunWait('powershell.exe -NoProfile -Command "' psCmd '"', , "Min")
+                    Sleep 150
+                }
             }
         } else {
             try DirDelete(tempDir, true)
@@ -10460,10 +10182,10 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
         }
 
         if (nowyExe = "" && (nowyAhk = "" || !FileExist(nowyAhk))) {
-            try DirDelete(tempDir, true)
             cntWyp := 0
             Loop Files, tempDir "\*.*", "R"
                 cntWyp += 1
+            try DirDelete(tempDir, true)
             LogujZdarzenie("WARN", "Wykryto paczkę v" nowaWersja ", ale brak pliku aplikacji po rozpakowaniu (plików: " cntWyp ") — sprawdź kwarantannę antywirusa lub uruchom ponownie")
             return "skip"
         }
@@ -11177,7 +10899,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.8.5 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.9.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -11268,7 +10990,7 @@ ObliczGeometrieKluczaAI() {
 }
 
 DopasujKontrolkiAI() {
-    global aiPoleWejscie, aiPoleWynik, aiPoleKlucz, updPoleRepo, uiScale, scale, ostatniAiFontPt
+    global aiPoleWejscie, aiPoleWynik, aiPoleKlucz, uiScale, scale, ostatniAiFontPt
     if (!aiPoleWejscie || !aiPoleWynik)
         return
     geo := ObliczGeometrieAI()
@@ -11280,8 +11002,6 @@ DopasujKontrolkiAI() {
         try aiPoleWynik.SetFont("s" fOutPt " Norm", "Consolas")
         if aiPoleKlucz
             try aiPoleKlucz.SetFont("s" fInPt " Norm", "Consolas")
-        if updPoleRepo
-            try updPoleRepo.SetFont("s" fInPt " Norm", "Consolas")
     }
     DllCall("SetWindowPos", "ptr", aiPoleWejscie.Hwnd, "ptr", 0,
         "int", Round(geo.inEditX * uiScale), "int", Round(geo.inEditY * uiScale),
@@ -11294,12 +11014,6 @@ DopasujKontrolkiAI() {
         DllCall("SetWindowPos", "ptr", aiPoleKlucz.Hwnd, "ptr", 0,
             "int", Round(gk.editX * uiScale), "int", Round(gk.editY * uiScale),
             "int", Max(80, Round(gk.editW * uiScale)), "int", Max(18, Round(gk.editH * uiScale)), "uint", 0x0114)
-    }
-    if updPoleRepo {
-        gr := ObliczGeometrieKluczaAI()
-        DllCall("SetWindowPos", "ptr", updPoleRepo.Hwnd, "ptr", 0,
-            "int", Round(gr.editX * uiScale), "int", Round(gr.editY * uiScale),
-            "int", Max(80, Round(gr.editW * uiScale)), "int", Max(18, Round(gr.editH * uiScale)), "uint", 0x0114)
     }
 }
 
@@ -11315,15 +11029,13 @@ PokazKontrolkiAI() {
 }
 
 UkryjKontrolkiAI() {
-    global aiPoleWejscie, aiPoleWynik, aiPoleKlucz, updPoleRepo
+    global aiPoleWejscie, aiPoleWynik, aiPoleKlucz
     if aiPoleWejscie
         try DllCall("ShowWindow", "ptr", aiPoleWejscie.Hwnd, "int", 0)
     if aiPoleWynik
         try DllCall("ShowWindow", "ptr", aiPoleWynik.Hwnd, "int", 0)
     if aiPoleKlucz
         try DllCall("ShowWindow", "ptr", aiPoleKlucz.Hwnd, "int", 0)
-    if updPoleRepo
-        try DllCall("ShowWindow", "ptr", updPoleRepo.Hwnd, "int", 0)
 }
 
 PobierzWidoczneLinieEdit(ctrlHwnd, domyslne := 10) {
@@ -12004,7 +11716,7 @@ ZbudujKontekstSystemowyGemini(tryb, zapytanie) {
     sys .= "[[ACTION:BROWSER=auto|opera|chrome|edge|brave|firefox]], [[ACTION:THEME=aurora|emerald|crimson|arctic|custom|random]], [[ACTION:ALPHA=0..55]], "
     sys .= "[[ACTION:HEX=#RRGGBB,#RRGGBB]], [[ACTION:FULLSCREEN=on|off]], [[ACTION:HUD=on|off]], [[ACTION:SOUNDS=on|off]], [[ACTION:FADE=on|off]], "
     sys .= "[[ACTION:AUTOSTART=on|off]], [[ACTION:REMEMBER=on|off]], [[ACTION:HIDEONJUMP=on|off]], [[ACTION:PAUSAUDIO=on|off]], "
-    sys .= "[[ACTION:RANGE=min,max]], [[ACTION:INTRO=sek]], [[ACTION:OUTRO=sek]], [[ACTION:PROFILE=filmowy|nauki|nocny|stealth|domyslny]], [[ACTION:UPDMODE=github|zip]], [[ACTION:REPO=owner/repo]], [[ACTION:AUTOFIX=1]], [[ACTION:CHECKUPDATE=1]], [[ACTION:CLEARLOG=1]], [[ACTION:RESETLAYOUT=1]].`n"
+    sys .= "[[ACTION:RANGE=min,max]], [[ACTION:INTRO=sek]], [[ACTION:OUTRO=sek]], [[ACTION:PROFILE=filmowy|nauki|nocny|stealth|domyslny]], [[ACTION:UPDMODE=github|zip]], [[ACTION:AUTOFIX=1]], [[ACTION:CHECKUPDATE=1]], [[ACTION:CLEARLOG=1]], [[ACTION:RESETLAYOUT=1]].`n"
     if (tryb = "code")
         sys .= "TRYB KOD AHK v2: Generuj gotowy, bezbłędny kod AutoHotkey v2 (0 słów zastrzeżonych jako zmiennych, jawne global, klamry {} przy try/else, bez spacji przed średnikiem w stringach).`n"
     else if (tryb = "diag")
@@ -12245,7 +11957,7 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
     global aktywnyY, aktywnyR, aktywnyL, optGlosnosc20, optGlosnoscPoziom
     global optFullscreen, optSpotify, optAutostart, optZapamietajStan, optChowajPoSkoku, optHud, optAudioFade, optDzwiekiUI
     global optPrzegladarka, optMotyw, customAccent1, customAccent2, customPrzezr, optZakresMin, optZakresMax, optPominIntro, optPominOutro
-    global presetyStron, okno, optUpdateZrodlo, optGithubRepo, ostatniCheckGitHubTick, oknoOtwarte, oknoZminimalizowane
+    global presetyStron, okno, optUpdateZrodlo, GITHUB_REPO, ostatniCheckGitHubTick, oknoOtwarte, oknoZminimalizowane
 
     k := StrUpper(Trim(klucz))
     v := Trim(wartosc)
@@ -12422,7 +12134,7 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
                 optUpdateZrodlo := "github"
                 ZapiszUstawienia()
                 OdswiezMenuTray()
-                return "Źródło aktualizacji: GitHub (" optGithubRepo ")"
+                return "Źródło aktualizacji: GitHub (" GITHUB_REPO ")"
             } else if (vLow = "zip" || vLow = "folder" || vLow = "lokalne") {
                 optUpdateZrodlo := "zip"
                 ZapiszUstawienia()
@@ -12430,15 +12142,7 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
                 return "Źródło aktualizacji: Lokalny folder ZIP"
             }
         case "REPO":
-            normRepo := NormalizujRepoGitHub(v)
-            if (normRepo != "") {
-                optGithubRepo := normRepo
-                optUpdateZrodlo := "github"
-                ostatniCheckGitHubTick := 0
-                ZapiszUstawienia()
-                OdswiezMenuTray()
-                return "Repozytorium GitHub: " optGithubRepo " (aktywowane)"
-            }
+            return "Repozytorium aktualizacji jest ustawione fabrycznie na " GITHUB_REPO " (brak możliwości zmiany)."
         case "CHECKUPDATE":
             SprawdzAktualizacje(true)
             return "Uruchomiono sprawdzanie aktualizacji (" (optUpdateZrodlo = "github" ? "GitHub" : "ZIP") ")"
@@ -13317,7 +13021,7 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
         odp .= "    • tryb filmowy / tryb nauki / tryb nocny / tryb stealth`n"
         odp .= "    • wylosuj motyw, przezroczystość 20%, ciszej / głośniej`n"
         odp .= "    • jakie mam otwarte karty / pokaż bazę filmów / jakie mam skróty`n"
-        odp .= "    • aktualizacje z githuba / aktualizacje z zipa / ustaw repo nick/repo`n"
+        odp .= "    • aktualizacje z githuba / aktualizacje z zipa`n"
         odp .= "    • pokaż kod RenderUI / policz (1840 + 60) / 2 / 185s na mm:ss`n`n"
         if (optGeminiApiKey = "")
             odp .= "  Pełny czat LLM (Gemini 2.5 Flash/Pro lub Ollama):`n    • Kliknij 'Klucz Gemini' w prawym górnym rogu (darmowy klucz z Google AI Studio).`n`n"
@@ -13618,7 +13322,7 @@ ZbudujPelnyOpisAplikacjiAI(dodatkowaNotatka := "") {
     global optZakresMin, optZakresMax, optPominIntro, optPominOutro, optTrybLosowania
     global optFullscreen, optSpotify, optAudioTryb, optAutostart, optZapamietajStan, optChowajPoSkoku, optHud
     global optAudioFade, optDzwiekiUI, bazaLista, physW, physH, scale, oknoZmaksymalizowane
-    global audioVoices, optGeminiApiKey, optGeminiModel, folderAktualizacji, optUpdateZrodlo, optGithubRepo
+    global audioVoices, optGeminiApiKey, optGeminiModel, folderAktualizacji, optUpdateZrodlo, GITHUB_REPO
 
     bledyCnt := PoliczBledyWKonsoli()
     zdrowieUwagi := SprawdzZdrowieAplikacjiAI()
@@ -13664,7 +13368,7 @@ ZbudujPelnyOpisAplikacjiAI(dodatkowaNotatka := "") {
     p .= "  • Skróty: Y=" (aktywnyY ? "ON" : "OFF") " [" FormatujSkrot(skrotY) "] | R=" (aktywnyR ? "ON" : "OFF") " [" FormatujSkrot(skrotR) "] (" optZakresMin "-" optZakresMax "%, intro " optPominIntro "s, outro " optPominOutro "s, tryb=" optTrybLosowania ") | L=" (aktywnyL ? "ON" : "OFF") " [" FormatujSkrot(skrotL) "]`n"
     p .= "  • Cel: " optCelStrona " (akcja=" optCelTrybAkcji ") | Przeglądarka: " NazwaPrzegladarki(optPrzegladarka) " | Baza YT: " bazaLista.Length "`n"
     p .= "  • Opcje: Vol=" (optGlosnosc20 ? optGlosnoscPoziom "%" : "OFF") ", FS=" (optFullscreen ? "ON" : "OFF") ", Audio=" (optSpotify ? optAudioTryb : "OFF") ", Auto=" (optAutostart ? "ON" : "OFF") ", Zapamiętaj=" (optZapamietajStan ? "ON" : "OFF") ", Chowaj=" (optChowajPoSkoku ? "ON" : "OFF") ", HUD=" (optHud ? "ON" : "OFF") ", Fade=" (optAudioFade ? "ON" : "OFF") ", DźwiękiUI=" (optDzwiekiUI ? "ON" : "OFF") " (waveOut=" audioVoices.Length ")`n"
-    p .= "  • Auto-Updater: " (optUpdateZrodlo = "github" ? ("GitHub (" optGithubRepo ")") : ("ZIP (" folderAktualizacji ")")) " | Konektor LLM: " (optGeminiApiKey != "" ? (CzyTrybOllama() ? "Ollama" : optGeminiModel) : "Offline (opcjonalny)") "`n`n"
+    p .= "  • Auto-Updater: " (optUpdateZrodlo = "github" ? ("GitHub (" GITHUB_REPO ")") : ("ZIP (" folderAktualizacji ")")) " | Konektor LLM: " (optGeminiApiKey != "" ? (CzyTrybOllama() ? "Ollama" : optGeminiModel) : "Offline (opcjonalny)") "`n`n"
 
     p .= "5. CZĘSTOTLIWOŚĆ NAZYWANIA UPDATE'ÓW (OBOWIĄZKOWE):`n"
     p .= "  • Przyrost SemVer: +0.0.5 na każdą paczkę (" APP_VERSION " -> " nastWersja ").`n"

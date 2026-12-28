@@ -4,6 +4,9 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v3.9.0 — 2026-12-28
+- **Fabrycznie przypisane repozytorium aktualizacji** — aplikacja pobiera aktualizacje wyłącznie z oficjalnego repozytorium `Sn6000w/YT-Nexus-Hub` (usunięto możliwość zmiany adresu repozytorium w interfejsie, menu zasobnika, rejestrze i AI Studio; przycisk obok `GitHub` otwiera teraz stronę wydań).
+- **Poprawka komunikatu diagnostycznego przy aktualizacji ZIP** — liczba wypakowanych plików liczona jest przed usunięciem katalogu tymczasowego, a skanowanie paczki działa bez zagnieżdżonego domknięcia.
 ## v3.8.5 — 2026-12-27
 - **Automatyczna naprawa starego adresu repozytorium GitHub** — po aktualizacji ze starszej wersji (np. v3.6.5) aplikacja sama podmienia zapisany wcześniej stary adres w rejestrze na `Sn6000w/YT-Nexus-Hub`, dzięki czemu sprawdzanie aktualizacji na GitHubie działa od razu bez błędu `HTTP 404`.
 - **Pewniejsze rozpakowywanie aktualizacji ZIP** — dodano ponowienie skanowania i awaryjne rozpakowywanie oraz dokładniejszy komunikat w razie ingerencji antywirusa.
