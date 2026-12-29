@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v3.10.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v3.10.5" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -96,9 +96,9 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 <br/>
 
-Projekt jest **w 100% otwarty** — cały kod źródłowy aplikacji leży jawnie w folderze [`source/`](source/) (bez narzędzi deweloperskich i plików roboczych) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego podpisu cyfrowego i wykorzystuje skrypty wsadowe oraz skróty klawiszowe, niektóre skanery heurystyczne (np. Bitdefender) potrafią zgłosić **fałszywy alarm**.
+Projekt jest **w 100% otwarty** — cały kod źródłowy aplikacji leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego podpisu cyfrowego i wykorzystuje skrypty wsadowe oraz skróty klawiszowe, niektóre skanery heurystyczne (np. Bitdefender) potrafią zgłosić **fałszywy alarm**.
 
-W wersjach **v3.9.5–v3.10.0** wzmocniliśmy bezpieczeństwo aplikacji (szyfrowanie klucza Gemini API przez Windows DPAPI, maskowanie pola i logów, wymuszenie `HTTPS` / `TLS 1.2+`, lista dozwolonych adresów aktualizacji, ochrona przed ZIP-Slip i limity rozmiaru plików), uporządkowaliśmy repozytorium oraz dodaliśmy automatyczne skanowanie sekretów, prywatnych ścieżek i zależności w GitHub Actions.
+W aplikacji zastosowano również zabezpieczenia danych i połączeń: szyfrowanie opcjonalnego klucza Gemini API przez Windows DPAPI, maskowanie pola wpisywania i logów, wymuszenie `HTTPS` / `TLS 1.2+`, listę dozwolonych adresów aktualizacji, ochronę przed ZIP-Slip oraz limity rozmiaru pobieranych plików.
 
 </details>
 

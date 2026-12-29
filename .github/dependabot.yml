@@ -1,8 +1,0 @@
-# Dependabot — automatyczne skanowanie i aktualizacje zależności CI/CD
-version: 2
-updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
