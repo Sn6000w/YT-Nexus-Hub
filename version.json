@@ -1,7 +1,7 @@
 {
-  "version": "3.9.0",
-  "tag": "v3.9.0",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.3.9.0.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v3.9.0.ahk",
-  "changelog": "Wydanie v3.9.0: repozytorium aktualizacji GitHub jest teraz ustawione fabrycznie i zablokowane na Sn6000w/YT-Nexus-Hub (bez mozliwosci zmiany linku w aplikacji, rejestrze ani AI Studio), a przycisk przy GitHub otwiera strone wydan. Poprawiono rowniez diagnostyke rozpakowywania aktualizacji ZIP."
+  "version": "3.9.5",
+  "tag": "v3.9.5",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.3.9.5.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v3.9.5.ahk",
+  "changelog": "Wydanie v3.9.5: uporzadkowane publiczne repozytorium GitHub — usunieto skrypty deweloperskie (w tym Publikuj_Update_GitHub.bat), przeniesiono pliki zrodlowe aplikacji do katalogu source/ dla przejrzystosci, a gotowa paczka w Releases nadal zawiera plaski zestaw 6 plikow dla uzytkownikow. Wzmocniono takze .gitignore i automatyczna kontrole wyciekow w GitHub Actions (brak sekretow, prywatnych sciezek, archiwow i plikow narzedziowych w repo)."
 }

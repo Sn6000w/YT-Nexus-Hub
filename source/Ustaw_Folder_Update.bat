@@ -1,14 +1,14 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title YT Nexus Hub v3.9.0 - Wybor folderu aktualizacji
+title YT Nexus Hub v3.9.5 - Wybor folderu aktualizacji
 
 set "REG_KEY=HKCU\Software\YT_Nexus_Hub"
 set "FOLDER_NAME=YT Nexus Updates"
 set "DEFAULT_DIR=%USERPROFILE%\Downloads\%FOLDER_NAME%"
 
 echo ============================================================
-echo   YT Nexus Hub v3.9.0 - Wybor folderu z aktualizacjami
+echo   YT Nexus Hub v3.9.5 - Wybor folderu z aktualizacjami
 echo ============================================================
 echo.
 echo Domyslny folder na tym PC:
@@ -53,7 +53,7 @@ echo.
 echo [OK] Zapisano folder aktualizacji:
 echo      %FINAL_DIR%
 echo.
-echo Wrzucone tam pliki .exe / .zip / .ahk z wyzsza wersja (np. YT Nexus 3.9.5.zip)
+echo Wrzucone tam pliki .exe / .zip / .ahk z wyzsza wersja (np. YT Nexus 4.0.0.zip)
 echo beda wykrywane automatycznie przez YT Nexus Hub (bez potrzeby restartu).
 echo.
 pause

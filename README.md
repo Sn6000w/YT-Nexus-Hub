@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v3.9.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v3.9.5" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -96,9 +96,9 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 <br/>
 
-Projekt jest **w 100% otwarty** — cały kod źródłowy leży jawnie w tym repozytorium i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego podpisu cyfrowego i wykorzystuje skrypty wsadowe oraz skróty klawiszowe, niektóre skanery heurystyczne (np. Bitdefender) potrafią zgłosić **fałszywy alarm**.
+Projekt jest **w 100% otwarty** — cały kod źródłowy aplikacji leży jawnie w folderze [`source/`](source/) (bez narzędzi deweloperskich i plików roboczych) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego podpisu cyfrowego i wykorzystuje skrypty wsadowe oraz skróty klawiszowe, niektóre skanery heurystyczne (np. Bitdefender) potrafią zgłosić **fałszywy alarm**.
 
-W wersji **v3.9.0** dodatkowo usunęliśmy ukryte polecenia PowerShell i ukrywanie plików, a rozpakowywanie aktualizacji odbywa się przez systemowe narzędzie `tar.exe`, aby pliki były maksymalnie czytelne i przejrzyste.
+W wersjach **v3.9.5–v3.9.5** wzmocniliśmy bezpieczeństwo aplikacji (szyfrowanie klucza Gemini API przez Windows DPAPI, maskowanie pola i logów, wymuszenie `HTTPS` / `TLS 1.2+`, lista dozwolonych adresów aktualizacji, ochrona przed ZIP-Slip i limity rozmiaru plików), uporządkowaliśmy repozytorium oraz dodaliśmy automatyczne skanowanie sekretów, prywatnych ścieżek i zależności w GitHub Actions.
 
 </details>
 
@@ -107,7 +107,7 @@ W wersji **v3.9.0** dodatkowo usunęliśmy ukryte polecenia PowerShell i ukrywan
 
 <br/>
 
-Nie. Wszystkie ustawienia i lista filmów są zapisywane lokalnie w Twoim systemie Windows. Sieć wykorzystywana jest wyłącznie do:
+Nie. Wszystkie ustawienia i lista filmów są zapisywane lokalnie w Twoim systemie Windows (opcjonalny klucz Gemini API jest szyfrowany przez **Windows DPAPI**, maskowany w interfejsie i przesyłany wyłącznie w nagłówku `x-goog-api-key` przez `HTTPS / TLS 1.2+`). Sieć wykorzystywana jest wyłącznie do:
 - sprawdzania i pobierania nowych wersji z tego repozytorium GitHub,
 - pobierania tytułów/miniaturek z YouTube dla dodanych linków,
 - opcjonalnych zapytań do AI Studio, **tylko jeśli sam podasz własny klucz Gemini API** lub uruchomisz lokalną Ollamę.
