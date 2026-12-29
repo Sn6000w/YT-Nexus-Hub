@@ -1,6 +1,37 @@
+# Pliki deweloperskie i publikacyjne (nigdy nie trafiaja na GitHub)
+Publikuj_Update_GitHub.bat
+publish_*.ps1
+build_*.ps1
+audit_*.ps1
+make_badges.ps1
+push_*.ps1
+security_audit.ps1
+scratch/
+
+# Paczki, kompilacje i pliki tymczasowe
 build/
 Output/
+dist/
 *.exe
+*.zip
+*.7z
+*.rar
 *.tmp
+*.bak
 *.log
 .nexus_core.ahk
+
+# Sekrety, klucze prywatne i srodowisko (ochrona przed przeciekami)
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.pfx
+*.p12
+*.dpapi
+*.token
+*secret*
+*credentials*
+id_rsa*
+id_ed25519*

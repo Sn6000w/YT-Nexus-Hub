@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title Instalator YT Nexus Hub v3.9.0
+title Instalator YT Nexus Hub v3.10.0
 
 set "APP_DIR=%LocalAppData%\YT Nexus Hub"
 set "SRC_EXE=%~dp0build\YT_Nexus_Hub.exe"
-set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v3.9.0.ahk"
+set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v3.10.0.ahk"
 set "SRC_ICO=%~dp0yt_nexus.ico"
 set "CEL_EXE=%APP_DIR%\YT_Nexus_Hub.exe"
 set "CEL_CORE=%APP_DIR%\.nexus_core.ahk"
@@ -19,7 +19,7 @@ for /f "tokens=2*" %%A in ('reg query "%REG_KEY%" /v "FolderAktualizacji" 2^>nul
 )
 
 echo ============================================================
-echo   Instalator YT Nexus Hub v3.9.0
+echo   Instalator YT Nexus Hub v3.10.0
 echo ============================================================
 echo.
 
@@ -125,7 +125,7 @@ if not defined MODE (
 )
 
 echo [OK] Tryb instalacji: %MODE%
-echo [OK] Zainstalowano YT Nexus Hub v3.9.0 w:
+echo [OK] Zainstalowano YT Nexus Hub v3.10.0 w:
 echo      %APP_DIR%
 echo [INFO] Uruchamiam aplikacje i odswiezam skroty...
 

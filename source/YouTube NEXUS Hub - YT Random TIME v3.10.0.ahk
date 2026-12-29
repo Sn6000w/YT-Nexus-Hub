@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 3.9.0.0
-;@Ahk2Exe-SetProductVersion 3.9.0.0
+;@Ahk2Exe-SetVersion 3.10.0.0
+;@Ahk2Exe-SetProductVersion 3.10.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "3.9.0"
+APP_VERSION := "3.10.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -599,7 +599,7 @@ okno.SetFont("s9.0 Norm", "Consolas")
 aiPoleWynik := okno.Add("Edit", "x0 y0 w100 h100 Hidden -E0x200 +Multi +ReadOnly -VScroll -HScroll +0x0040 Background060716 cE2E8F0", "")
 
 okno.SetFont("s9.5 Norm", "Consolas")
-aiPoleKlucz := okno.Add("Edit", "x0 y0 w100 h22 Hidden -E0x200 Background0B112B cF8FAFC", "")
+aiPoleKlucz := okno.Add("Edit", "x0 y0 w100 h22 Hidden -E0x200 +Password Background0B112B cF8FAFC", "")
 aiPoleKlucz.OnEvent("Focus", (*) => (nagrywanieSkrotu != "" ? AnulujNagrywanieSkrotu() : 0))
 
 
@@ -1775,6 +1775,240 @@ WznowAudioJesliZatrzymane(typ) {
 ; ============================================================
 ; WŁASNY HUD TOAST GDI+ (ZAMIAST SYSTEMOWEGO TOOLTIP)
 ; ============================================================
+; ============================================================
+; PROCEDURY BEZPIECZEŃSTWA (DPAPI, TLS 1.2+, HTTPS, WALIDACJA, ZIP-SLIP)
+; ============================================================
+SanityzujLog(tekst) {
+    s := String(tekst)
+    s := RegExReplace(s, "[\x00-\x08\x0B\x0C\x0E-\x1F\r\n]+", " ")
+    s := RegExReplace(s, "AIza[0-9A-Za-z_\-]{15,}", "[UKRYTY_KLUCZ_API]")
+    s := RegExReplace(s, "(?:ghp|gho)_[0-9A-Za-z]{16,}", "[UKRYTY_TOKEN_GH]")
+    s := RegExReplace(s, "github_pat_[0-9A-Za-z_]{16,}", "[UKRYTY_TOKEN_GH]")
+    s := RegExReplace(s, "sk-[0-9A-Za-z_\-]{18,}", "[UKRYTY_KLUCZ_API]")
+    s := RegExReplace(s, "AKIA[0-9A-Z]{16}", "[UKRYTY_KLUCZ]")
+    s := RegExReplace(s, "i)([?&]key=)[^&\s]+", "$1[UKRYTY]")
+    s := RegExReplace(s, "i)(Bearer\s+)[A-Za-z0-9._\-]{16,}", "$1[UKRYTY]")
+    return s
+}
+
+PrzytnijTekstBezpiecznie(tekst, maxLen := 240) {
+    s := Trim(SanityzujLog(tekst))
+    if (StrLen(s) > maxLen)
+        return SubStr(s, 1, maxLen - 3) "..."
+    return s
+}
+
+MaskujKluczAPI(klucz) {
+    k := Trim(String(klucz))
+    if (k = "")
+        return ""
+    if (SubStr(StrLower(k), 1, 6) = "ollama")
+        return k
+    if (StrLen(k) <= 10)
+        return "****"
+    return SubStr(k, 1, 4) "..." SubStr(k, -4)
+}
+
+WalidujKluczAPI(klucz) {
+    k := Trim(String(klucz))
+    if (k = "")
+        return { ok: true, wartosc: "" }
+    if (StrLen(k) > 128)
+        return { ok: false, wartosc: "" }
+    if RegExMatch(k, "[\x00-\x20\x7F]")
+        return { ok: false, wartosc: "" }
+    if (StrLower(k) = "ollama")
+        return { ok: true, wartosc: "ollama:llama3.2" }
+    if RegExMatch(k, "i)^ollama:[A-Za-z0-9._:\-/]{1,64}$")
+        return { ok: true, wartosc: k }
+    if RegExMatch(k, "^AIza[0-9A-Za-z_\-]{20,100}$")
+        return { ok: true, wartosc: k }
+    return { ok: false, wartosc: "" }
+}
+
+CzyPoprawnyVideoId(vid) {
+    return (RegExMatch(String(vid), "^[A-Za-z0-9_\-]{11}$") != 0)
+}
+
+CzyBezpiecznaSciezkaDlaBat(sciezka) {
+    p := String(sciezka)
+    if (p = "" || StrLen(p) > 400)
+        return false
+    if RegExMatch(p, '[\x00-\x1F"&|<>%^!]')
+        return false
+    if InStr(p, Chr(96))
+        return false
+    return true
+}
+
+CzyDozwolonyUrlSieciowy(url, tryb) {
+    u := Trim(String(url))
+    if (u = "" || StrLen(u) > 2048)
+        return false
+    if RegExMatch(u, "[\x00-\x20\x7F]")
+        return false
+    switch tryb {
+        case "github":
+            return (RegExMatch(u, "i)^https://(?:api\.github\.com/repos/Sn6000w/YT-Nexus-Hub/|raw\.githubusercontent\.com/Sn6000w/YT-Nexus-Hub/|github\.com/Sn6000w/YT-Nexus-Hub/|objects\.githubusercontent\.com/|release-assets\.githubusercontent\.com/)") != 0)
+        case "gemini":
+            return (RegExMatch(u, "i)^https://generativelanguage\.googleapis\.com/v1beta/models/gemini-(?:2\.5-flash|2\.5-pro|2\.0-flash):generateContent$") != 0)
+        case "ollama":
+            return (RegExMatch(u, "i)^http://(?:127\.0\.0\.1|localhost):11434/api/chat$") != 0)
+        case "youtube":
+            return (RegExMatch(u, "i)^https://(?:www\.youtube\.com/watch\?v=|i\.ytimg\.com/vi/)[A-Za-z0-9_\-]{11}(?:/mqdefault\.jpg)?$") != 0)
+        case "site":
+            return (RegExMatch(u, "i)^https://[^/?#@\s]+(?:[/?#]|$)") != 0)
+    }
+    return false
+}
+
+KonfigurujBezpiecznyWinHttp(req) {
+    ; Option(4)=SslErrorIgnoreFlags (0=ścisła weryfikacja certyfikatu TLS)
+    ; Option(12)=EnableHttpsToHttpRedirects (false=blokada downgrade HTTPS->HTTP)
+    ; Option(9)=SecureProtocols (0x2800=TLS 1.2 + 1.3; fallback 0x0800=TLS 1.2)
+    try req.Option[4] := 0
+    try req.Option[12] := false
+    try {
+        req.Option[9] := 0x2800
+    } catch {
+        try req.Option[9] := 0x0800
+    }
+    try req.SetRequestHeader("Cache-Control", "no-store")
+    try req.SetRequestHeader("Pragma", "no-cache")
+    try req.SetRequestHeader("X-Content-Type-Options", "nosniff")
+}
+
+PobierzContentLengthWinHttp(req) {
+    try {
+        hdr := Trim(req.GetResponseHeader("Content-Length"))
+        if RegExMatch(hdr, "^\d+$")
+            return Integer(hdr)
+    }
+    return 0
+}
+
+SzyfrujDPAPI(tekst) {
+    s := String(tekst)
+    if (s = "")
+        return ""
+    cbIn := StrPut(s, "UTF-8") - 1
+    if (cbIn <= 0)
+        return ""
+    inBytes := Buffer(cbIn, 0)
+    StrPut(s, inBytes, cbIn, "UTF-8")
+
+    blobIn := Buffer(A_PtrSize * 2, 0)
+    NumPut("uint", cbIn, blobIn, 0)
+    NumPut("ptr", inBytes.Ptr, blobIn, A_PtrSize)
+    blobOut := Buffer(A_PtrSize * 2, 0)
+
+    wynik := ""
+    try {
+        if !DllCall("crypt32\CryptProtectData", "ptr", blobIn.Ptr, "wstr", "YT Nexus Hub", "ptr", 0, "ptr", 0, "ptr", 0, "uint", 0x1, "ptr", blobOut.Ptr, "int")
+            return ""
+        cbOut := NumGet(blobOut, 0, "uint")
+        pbOut := NumGet(blobOut, A_PtrSize, "ptr")
+        if (cbOut = 0 || !pbOut)
+            return ""
+        try {
+            cch := 0
+            if !DllCall("crypt32\CryptBinaryToStringW", "ptr", pbOut, "uint", cbOut, "uint", 0x40000001, "ptr", 0, "uint*", &cch, "int")
+                return ""
+            b64Buf := Buffer(cch * 2, 0)
+            if DllCall("crypt32\CryptBinaryToStringW", "ptr", pbOut, "uint", cbOut, "uint", 0x40000001, "ptr", b64Buf.Ptr, "uint*", &cch, "int")
+                wynik := "DPAPI:" StrGet(b64Buf, "UTF-16")
+        } finally {
+            DllCall("kernel32\LocalFree", "ptr", pbOut)
+        }
+    } finally {
+        DllCall("kernel32\RtlZeroMemory", "ptr", inBytes.Ptr, "uptr", cbIn)
+    }
+    return wynik
+}
+
+OdszyfrujDPAPI(dane) {
+    s := Trim(String(dane))
+    if (SubStr(s, 1, 6) != "DPAPI:")
+        return ""
+    b64 := SubStr(s, 7)
+    if (b64 = "" || StrLen(b64) > 4096)
+        return ""
+
+    cbBin := 0
+    if !DllCall("crypt32\CryptStringToBinaryW", "wstr", b64, "uint", 0, "uint", 0x1, "ptr", 0, "uint*", &cbBin, "ptr", 0, "ptr", 0, "int")
+        return ""
+    if (cbBin = 0 || cbBin > 4096)
+        return ""
+
+    binBuf := Buffer(cbBin, 0)
+    if !DllCall("crypt32\CryptStringToBinaryW", "wstr", b64, "uint", 0, "uint", 0x1, "ptr", binBuf.Ptr, "uint*", &cbBin, "ptr", 0, "ptr", 0, "int")
+        return ""
+
+    blobIn := Buffer(A_PtrSize * 2, 0)
+    NumPut("uint", cbBin, blobIn, 0)
+    NumPut("ptr", binBuf.Ptr, blobIn, A_PtrSize)
+    blobOut := Buffer(A_PtrSize * 2, 0)
+
+    if !DllCall("crypt32\CryptUnprotectData", "ptr", blobIn.Ptr, "ptr", 0, "ptr", 0, "ptr", 0, "ptr", 0, "uint", 0x1, "ptr", blobOut.Ptr, "int")
+        return ""
+
+    cbOut := NumGet(blobOut, 0, "uint")
+    pbOut := NumGet(blobOut, A_PtrSize, "ptr")
+    wynik := ""
+    try {
+        if (cbOut > 0 && cbOut <= 1024 && pbOut)
+            wynik := StrGet(pbOut, cbOut, "UTF-8")
+    } finally {
+        if (pbOut) {
+            if (cbOut > 0)
+                DllCall("kernel32\RtlZeroMemory", "ptr", pbOut, "uptr", cbOut)
+            DllCall("kernel32\LocalFree", "ptr", pbOut)
+        }
+    }
+    return wynik
+}
+
+SprawdzBezpieczenstwoZip(zipPath, maxWpisow := 100) {
+    if !CzyBezpiecznaSciezkaDlaBat(zipPath)
+        return { ok: false, powod: "Niebezpieczne znaki w ścieżce archiwum ZIP" }
+    listFile := A_Temp "\YT_Nexus_ZipList_" A_TickCount ".txt"
+    if !CzyBezpiecznaSciezkaDlaBat(listFile)
+        return { ok: false, powod: "Niebezpieczna ścieżka tymczasowa" }
+    try {
+        try FileDelete(listFile)
+        kod := 1
+        cmdList := 'cmd.exe /c "tar.exe -tf "' zipPath '" > "' listFile '" 2>nul"'
+        try kod := RunWait(cmdList, , "Min")
+        if (kod != 0 || !FileExist(listFile))
+            return { ok: false, powod: "Nie udało się zweryfikować zawartości archiwum ZIP" }
+        rawList := ""
+        try rawList := FileRead(listFile, "UTF-8")
+        if (Trim(rawList) = "")
+            return { ok: false, powod: "Archiwum ZIP jest puste" }
+        wpisy := StrSplit(StrReplace(rawList, "`r"), "`n")
+        liczba := 0
+        for wpis in wpisy {
+            e := Trim(wpis)
+            if (e = "")
+                continue
+            liczba += 1
+            if (liczba > maxWpisow)
+                return { ok: false, powod: "Archiwum ZIP zawiera zbyt wiele plików (limit: " maxWpisow ")" }
+            if (SubStr(e, 1, 1) = "/" || SubStr(e, 1, 1) = "\" || InStr(e, ":"))
+                return { ok: false, powod: "Zablokowano niebezpieczną ścieżkę absolutną w ZIP" }
+            if RegExMatch(e, "(?:^|[\\/])\.\.(?:[\\/]|$)")
+                return { ok: false, powod: "Zablokowano próbę wyjścia poza folder (ZIP-Slip)" }
+            if RegExMatch(e, "[\x00-\x1F]")
+                return { ok: false, powod: "Zablokowano nieprawidłową nazwę pliku w ZIP" }
+        }
+        if (liczba = 0)
+            return { ok: false, powod: "Archiwum ZIP jest puste" }
+        return { ok: true, powod: "" }
+    } finally {
+        try FileDelete(listFile)
+    }
+}
+
 LogujZdarzenie(typ, tekst) {
     global logLista, logMax, logScroll, logEntryAnim
     czas := Format("{:02}:{:02}:{:02}", A_Hour, A_Min, A_Sec)
@@ -1786,7 +2020,8 @@ LogujZdarzenie(typ, tekst) {
         case "WARN": kolor := 0xFFFBBF24
         case "ERR":  kolor := 0xFFF43F5E
     }
-    logLista.Push({ czas: czas, typ: typ, tekst: tekst, kolor: kolor })
+    bezpTekst := SanityzujLog(tekst)
+    logLista.Push({ czas: czas, typ: typ, tekst: bezpTekst, kolor: kolor })
     while (logLista.Length > logMax)
         logLista.RemoveAt(1)
     logScroll := 0
@@ -4073,10 +4308,19 @@ UruchomZapytanieStronyAsync() {
     if (gen = 0 || gen != siteAsyncGen || cel != optCelStrona || url = "")
         return
 
+    if RegExMatch(url, "i)^http://")
+        url := "https://" SubStr(url, 8)
+    if !CzyDozwolonyUrlSieciowy(url, "site") {
+        ZastosujAnalizeStrony(cel, url, "", true)
+        scanDoneFlash := 1.0
+        return
+    }
+
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         req.SetTimeouts(2000, 2000, 2000, 3500)
         req.Open("GET", url, true)
+        KonfigurujBezpiecznyWinHttp(req)
         req.SetRequestHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
         req.Send()
 
@@ -5125,7 +5369,7 @@ AnulujPobieranieInfo() {
 ZaladujMiniatureDoRAM(videoId) {
     global thumbLoadedId, thumbAsyncReq, thumbAsyncGen, thumbAsyncStart, thumbAsyncVid
 
-    if (videoId = "") {
+    if (videoId = "" || !CzyPoprawnyVideoId(videoId)) {
         AnulujPobieranieMiniatury()
         ZwolnijMiniature()
         return
@@ -5140,10 +5384,15 @@ ZaladujMiniatureDoRAM(videoId) {
     AnulujPobieranieMiniatury()
     ZwolnijMiniature()
 
+    thumbUrl := "https://i.ytimg.com/vi/" videoId "/mqdefault.jpg"
+    if !CzyDozwolonyUrlSieciowy(thumbUrl, "youtube")
+        return
+
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         req.SetTimeouts(2000, 2000, 2000, 3500)
-        req.Open("GET", "https://i.ytimg.com/vi/" videoId "/mqdefault.jpg", true)
+        req.Open("GET", thumbUrl, true)
+        KonfigurujBezpiecznyWinHttp(req)
         req.Send()
 
         thumbAsyncGen += 1
@@ -5193,6 +5442,9 @@ SprawdzMiniatureAsync() {
     try {
         if (req.Status != 200)
             return
+        clThumb := PobierzContentLengthWinHttp(req)
+        if (clThumb > 5242880)
+            return
 
         arr := req.ResponseBody
         if (ComObjType(arr) != 0x2011)
@@ -5203,7 +5455,7 @@ SprawdzMiniatureAsync() {
         DllCall("oleaut32\SafeArrayGetLBound", "ptr", pSA, "uint", 1, "int*", &lb)
         DllCall("oleaut32\SafeArrayGetUBound", "ptr", pSA, "uint", 1, "int*", &ub)
         size := ub - lb + 1
-        if (size <= 0)
+        if (size <= 0 || size > 5242880)
             return
 
         hMem := DllCall("GlobalAlloc", "uint", 0x0002, "uptr", size, "ptr")
@@ -5329,7 +5581,26 @@ WczytajUstawienia() {
     try customAccent2 := 0xFF000000 | (Integer(RegRead(regUstawienia, "CustomAccent2")) & 0xFFFFFF)
     try customStyl := Clamp(Integer(RegRead(regUstawienia, "CustomStyl")), 1, 3)
     try customPrzezr := Clamp(Integer(RegRead(regUstawienia, "CustomPrzezr")), 0, 55)
-    try optGeminiApiKey := Trim(RegRead(regUstawienia, "GeminiApiKey"))
+    rawGeminiKey := ""
+    try rawGeminiKey := Trim(RegRead(regUstawienia, "GeminiApiKey"))
+    if (SubStr(rawGeminiKey, 1, 6) = "DPAPI:") {
+        decKey := OdszyfrujDPAPI(rawGeminiKey)
+        walKey := WalidujKluczAPI(decKey)
+        optGeminiApiKey := walKey.ok ? walKey.wartosc : ""
+    } else if (rawGeminiKey != "") {
+        walKey := WalidujKluczAPI(rawGeminiKey)
+        if walKey.ok {
+            optGeminiApiKey := walKey.wartosc
+            encMig := SzyfrujDPAPI(optGeminiApiKey)
+            if (encMig != "")
+                try RegWrite(encMig, "REG_SZ", regUstawienia, "GeminiApiKey")
+        } else {
+            optGeminiApiKey := ""
+            try RegWrite("", "REG_SZ", regUstawienia, "GeminiApiKey")
+        }
+    } else {
+        optGeminiApiKey := ""
+    }
     try optGeminiModel := Trim(RegRead(regUstawienia, "GeminiModel"))
     if (optGeminiModel != "gemini-2.5-pro")
         optGeminiModel := "gemini-2.5-flash"
@@ -5393,11 +5664,11 @@ WczytajUstawienia() {
         optZakresMin := Max(0, optZakresMax - 10)
     }
 
-    if (skrotY = "")
+    if (skrotY = "" || StrLen(skrotY) > 32 || RegExMatch(skrotY, "[\x00-\x1F]"))
         skrotY := "^!y"
-    if (skrotR = "")
+    if (skrotR = "" || StrLen(skrotR) > 32 || RegExMatch(skrotR, "[\x00-\x1F]"))
         skrotR := "^!r"
-    if (skrotL = "")
+    if (skrotL = "" || StrLen(skrotL) > 32 || RegExMatch(skrotL, "[\x00-\x1F]"))
         skrotL := "^!l"
     if (optTrybLosowania != "lista")
         optTrybLosowania := "jeden"
@@ -5427,7 +5698,7 @@ WczytajUstawienia() {
                 try vid := RegRead(regUstawienia, "Item" idx "_Id")
                 try tyt := RegRead(regUstawienia, "Item" idx "_Tytul")
                 try dl := Integer(RegRead(regUstawienia, "Item" idx "_Dlugosc"))
-                if (vid != "")
+                if (CzyPoprawnyVideoId(vid))
                     bazaLista.Push({ link: lnk, id: vid, tytul: tyt, dlugosc: dl })
             }
             try bazaIndex := Clamp(Integer(RegRead(regUstawienia, "ActiveIdx")), 1, Max(1, bazaLista.Length))
@@ -5438,7 +5709,7 @@ WczytajUstawienia() {
         try oldId := RegRead(regUstawienia, "Id")
         try oldTyt := RegRead(regUstawienia, "Tytul")
         try oldDl := Integer(RegRead(regUstawienia, "Dlugosc"))
-        if (oldId != "") {
+        if (CzyPoprawnyVideoId(oldId)) {
             bazaLista.Push({ link: oldLink, id: oldId, tytul: oldTyt, dlugosc: oldDl })
             bazaIndex := 1
         }
@@ -5493,7 +5764,15 @@ ZapiszUstawienia() {
         RegWrite(customAccent2 & 0xFFFFFF, "REG_DWORD", regUstawienia, "CustomAccent2")
         RegWrite(customStyl, "REG_DWORD", regUstawienia, "CustomStyl")
         RegWrite(customPrzezr, "REG_DWORD", regUstawienia, "CustomPrzezr")
-        RegWrite(optGeminiApiKey, "REG_SZ", regUstawienia, "GeminiApiKey")
+        if (optGeminiApiKey = "") {
+            RegWrite("", "REG_SZ", regUstawienia, "GeminiApiKey")
+        } else {
+            encKey := SzyfrujDPAPI(optGeminiApiKey)
+            if (encKey != "")
+                RegWrite(encKey, "REG_SZ", regUstawienia, "GeminiApiKey")
+            else
+                RegWrite("", "REG_SZ", regUstawienia, "GeminiApiKey")
+        }
         RegWrite(optGeminiModel, "REG_SZ", regUstawienia, "GeminiModel")
         RegWrite(optUpdateZrodlo, "REG_SZ", regUstawienia, "UpdateZrodlo")
         RegWrite(aktywnyPresetIdx, "REG_DWORD", regUstawienia, "AktywnyPresetIdx")
@@ -9055,8 +9334,12 @@ UtworzSkrotyAplikacji(celExe, celKat, argSkrot := "", czyAutostart := -1) {
 
 UruchomSkryptCleanupBat(komendy, mojPid := 0) {
     batPath := A_Temp "\YT_Nexus_Apply_" A_TickCount ".bat"
+    if !CzyBezpiecznaSciezkaDlaBat(batPath)
+        return false
+    pidNum := RegExMatch(String(mojPid), "^\d+$") ? Integer(mojPid) : 0
     linie := "@echo off`r`nchcp 65001 >nul`r`nsetlocal DisableDelayedExpansion`r`n"
-    if (mojPid > 0) {
+    if (pidNum > 0) {
+        mojPid := pidNum
         linie .= "set /a _W=0`r`n"
         linie .= ":wait_pid`r`n"
         linie .= "tasklist /NH /FI `"PID eq " mojPid "`" /FO CSV 2>nul | findstr /C:`"\`"" mojPid "\`"`" >nul`r`n"
@@ -9069,6 +9352,8 @@ UruchomSkryptCleanupBat(komendy, mojPid := 0) {
         linie .= "ping -n 2 127.0.0.1 >nul`r`n"
     }
     for cmdLine in komendy {
+        if (InStr(cmdLine, "`r") || InStr(cmdLine, "`n"))
+            return false
         linie .= cmdLine "`r`n"
     }
     linie .= "(goto) 2>nul & del /F /Q `"%~f0`" >nul 2>&1`r`n"
@@ -9353,6 +9638,11 @@ WyslijZapytanieGitHubAsync(faza, url, recznie := false) {
     global APP_VERSION, ghAsyncReq, ghAsyncGen, ghAsyncStart, ghAsyncFaza, ghAsyncRecznie
 
     AnulujZapytanieGitHubAsync()
+    if !CzyDozwolonyUrlSieciowy(url, "github") {
+        ghAsyncFaza := ""
+        ZakonczBladGitHub(recznie, "Zablokowano niedozwolony adres pobierania spoza oficjalnego repozytorium GitHub")
+        return false
+    }
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         if (faza = "download")
@@ -9360,6 +9650,7 @@ WyslijZapytanieGitHubAsync(faza, url, recznie := false) {
         else
             req.SetTimeouts(3000, 4000, 5000, 8000)
         req.Open("GET", url, true)
+        KonfigurujBezpiecznyWinHttp(req)
         req.SetRequestHeader("User-Agent", "YT-Nexus-Hub/" APP_VERSION)
         if (faza = "release")
             req.SetRequestHeader("Accept", "application/vnd.github+json")
@@ -9374,7 +9665,7 @@ WyslijZapytanieGitHubAsync(faza, url, recznie := false) {
         return true
     } catch as err {
         ghAsyncFaza := ""
-        ZakonczBladGitHub(recznie, "Błąd połączenia z GitHub: " err.Message)
+        ZakonczBladGitHub(recznie, "Błąd połączenia z GitHub: " PrzytnijTekstBezpiecznie(err.Message, 180))
         return false
     }
 }
@@ -9417,7 +9708,7 @@ SprawdzGitHubAsync() {
     catch as err {
         rec := ghAsyncRecznie
         AnulujZapytanieGitHubAsync()
-        ZakonczBladGitHub(rec, "Błąd połączenia z GitHub: " err.Message)
+        ZakonczBladGitHub(rec, "Błąd połączenia z GitHub: " PrzytnijTekstBezpiecznie(err.Message, 180))
         return
     }
     if !gotowe
@@ -9437,7 +9728,7 @@ SprawdzGitHubAsync() {
 
     if (faza = "release") {
         if (status = 200) {
-            body := WyciagnijTekstUTF8ZResponse(req)
+            body := WyciagnijTekstUTF8ZResponse(req, 262144)
             tagVer := ""
             if RegExMatch(body, '"tag_name"\s*:\s*"([^"]+)"', &mTag)
                 tagVer := WyciagnijWersjeZNazwy(mTag[1])
@@ -9466,7 +9757,7 @@ SprawdzGitHubAsync() {
                     u := JsonOdkodujString(mUrl[1])
                     uLow := StrLower(u)
                     pos := mUrl.Pos + mUrl.Len
-                    if !InStr(uLow, "nexus") || InStr(uLow, "setup")
+                    if !InStr(uLow, "nexus") || InStr(uLow, "setup") || !CzyDozwolonyUrlSieciowy(u, "github")
                         continue
                     prio := 0, extA := ""
                     if RegExMatch(uLow, "\.exe(?:\?|$)") {
@@ -9499,7 +9790,7 @@ SprawdzGitHubAsync() {
             ZakonczBladGitHub(rec, "GitHub (" repo "): brak wydania (HTTP " status ") — sprawdź połączenie lub przełącz na ZIP")
             return
         }
-        body := WyciagnijTekstUTF8ZResponse(req)
+        body := WyciagnijTekstUTF8ZResponse(req, 262144)
         mVer := ""
         if RegExMatch(body, '"version"\s*:\s*"([^"]+)"', &mv)
             mVer := WyciagnijWersjeZNazwy(mv[1])
@@ -9528,8 +9819,8 @@ SprawdzGitHubAsync() {
             dlUrl := JsonOdkodujString(mAhk[1])
             dlExt := "ahk"
         }
-        if (dlUrl = "") {
-            ZakonczBladGitHub(rec, "GitHub (" repo "): brak linku pobierania w version.json")
+        if (dlUrl = "" || !CzyDozwolonyUrlSieciowy(dlUrl, "github")) {
+            ZakonczBladGitHub(rec, "GitHub (" repo "): nieprawidłowy lub niedozwolony link pobierania w version.json")
             return
         }
         uLow := StrLower(dlUrl)
@@ -9551,24 +9842,45 @@ SprawdzGitHubAsync() {
             ZakonczBladGitHub(rec, "Błąd pobierania paczki z GitHub (HTTP " status ")")
             return
         }
+        if !RegExMatch(ghAsyncVer, "^\d+\.\d+\.\d+$") || (ghAsyncExt != "exe" && ghAsyncExt != "zip" && ghAsyncExt != "ahk") {
+            ZakonczBladGitHub(rec, "Odrzucono pobieranie — nieprawidłowa wersja lub rozszerzenie pliku")
+            return
+        }
+        maxPobierania := (ghAsyncExt = "ahk") ? 10485760 : 52428800
+        clGh := PobierzContentLengthWinHttp(req)
+        if (clGh > maxPobierania) {
+            ZakonczBladGitHub(rec, "Paczka z GitHub przekracza dozwolony limit rozmiaru")
+            return
+        }
         pobranyPlik := A_Temp "\YT_Nexus_GH_v" ghAsyncVer "_" A_TickCount "." ghAsyncExt
         try {
+            arrBody := req.ResponseBody
+            if (ComObjType(arrBody) != 0x2011)
+                throw Error("Nieprawidłowy format odpowiedzi binarnej")
+            pSA := ComObjValue(arrBody)
+            lbGh := 0, ubGh := 0
+            DllCall("oleaut32\SafeArrayGetLBound", "ptr", pSA, "uint", 1, "int*", &lbGh)
+            DllCall("oleaut32\SafeArrayGetUBound", "ptr", pSA, "uint", 1, "int*", &ubGh)
+            bodySize := ubGh - lbGh + 1
+            if (bodySize < 1024 || bodySize > maxPobierania)
+                throw Error("Rozmiar paczki poza dozwolonym zakresem")
             stream := ComObject("ADODB.Stream")
             stream.Type := 1
             stream.Open()
             try {
-                stream.Write(req.ResponseBody)
+                stream.Write(arrBody)
                 stream.SaveToFile(pobranyPlik, 2)
             } finally {
                 stream.Close()
             }
         } catch as err {
-            ZakonczBladGitHub(rec, "Błąd zapisu paczki z GitHub: " err.Message)
+            try FileDelete(pobranyPlik)
+            ZakonczBladGitHub(rec, "Błąd zapisu paczki z GitHub: " PrzytnijTekstBezpiecznie(err.Message, 180))
             return
         }
-        if (!FileExist(pobranyPlik) || FileGetSize(pobranyPlik) < 1024) {
+        if (!FileExist(pobranyPlik) || FileGetSize(pobranyPlik) < 1024 || FileGetSize(pobranyPlik) > maxPobierania) {
             try FileDelete(pobranyPlik)
-            ZakonczBladGitHub(rec, "Pobrany plik z GitHub jest pusty lub uszkodzony")
+            ZakonczBladGitHub(rec, "Pobrany plik z GitHub jest pusty, uszkodzony lub za duży")
             return
         }
 
@@ -10099,9 +10411,30 @@ ZnajdzIkoneDoKompilacji(tempDir, hostExe) {
 ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
     global APP_VERSION, okno, oknoOtwarte, oknoZminimalizowane, skrotY, skrotR, skrotL, skrotStealth, zapisanoPrzyWyjsciu, folderAktualizacji
 
+    if !RegExMatch(nowaWersja, "^\d+\.\d+\.\d+$") {
+        LogujZdarzenie("WARN", "Odrzucono aktualizację — nieprawidłowy numer wersji")
+        return "skip"
+    }
+    if !CzyBezpiecznaSciezkaDlaBat(sciezkaPliku) {
+        LogujZdarzenie("WARN", "Odrzucono aktualizację — niebezpieczne znaki w ścieżce pliku")
+        return "skip"
+    }
+
     SplitPath(sciezkaPliku, , , &rawExt)
     ext := StrLower(rawExt)
+    maxPlikRozm := (ext = "ahk") ? 10485760 : 52428800
+    rozmPliku := 0
+    try rozmPliku := FileGetSize(sciezkaPliku)
+    if (rozmPliku <= 0 || rozmPliku > maxPlikRozm) {
+        LogujZdarzenie("WARN", "Odrzucono paczkę v" nowaWersja " — rozmiar poza limitem bezpieczeństwa")
+        return "skip"
+    }
+
     tempDir := A_Temp "\YT_Nexus_Update_" A_TickCount
+    if !CzyBezpiecznaSciezkaDlaBat(tempDir) {
+        LogujZdarzenie("WARN", "Odrzucono aktualizację — nieprawidłowa ścieżka tymczasowa")
+        return "skip"
+    }
     nowyAhk := ""
     nowyExe := ""
 
@@ -10115,6 +10448,12 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             nowyExe := tempDir "\YT_Nexus_Hub_v" nowaWersja ".exe"
             FileCopy(sciezkaPliku, nowyExe, true)
         } else if (ext = "zip") {
+            zipCheck := SprawdzBezpieczenstwoZip(sciezkaPliku, 100)
+            if !zipCheck.ok {
+                try DirDelete(tempDir, true)
+                LogujZdarzenie("WARN", "Odrzucono paczkę ZIP v" nowaWersja ": " zipCheck.powod)
+                return "skip"
+            }
             kodWyjscia := 1
             try kodWyjscia := RunWait('tar.exe -xf "' sciezkaPliku '" -C "' tempDir '"', , "Min")
             if (kodWyjscia != 0) {
@@ -10156,6 +10495,17 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             return "skip"
         }
 
+        tempPref := StrLower(RTrim(tempDir, "\") "\")
+        if (nowyAhk != "" && StrLower(SubStr(nowyAhk, 1, StrLen(tempPref))) != tempPref) {
+            try DirDelete(tempDir, true)
+            LogujZdarzenie("WARN", "Odrzucono plik .ahk poza folderem tymczasowym")
+            return "skip"
+        }
+        if (nowyExe != "" && StrLower(SubStr(nowyExe, 1, StrLen(tempPref))) != tempPref) {
+            try DirDelete(tempDir, true)
+            LogujZdarzenie("WARN", "Odrzucono plik .exe poza folderem tymczasowym")
+            return "skip"
+        }
         if (nowyAhk != "" && FileExist(nowyAhk)) {
             verWewn := OdczytajWersjeZPlikuAhk(nowyAhk)
             if (verWewn = "") {
@@ -10306,12 +10656,12 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 
         zapisanoPrzyWyjsciu := true
         ZapiszUstawienia()
-        if !UruchomSkryptCleanupBat(cmds, mojPid)
+        if !CzyBezpiecznaSciezkaDlaBat(celKat) || !UruchomSkryptCleanupBat(cmds, mojPid)
             throw Error("Nie udało się uruchomić procesu aktualizacji")
         ExitApp()
     } catch as err {
         try DirDelete(tempDir, true)
-        LogujZdarzenie("ERR", "Błąd aktualizacji v" nowaWersja ": " err.Message)
+        LogujZdarzenie("ERR", "Błąd aktualizacji v" nowaWersja ": " PrzytnijTekstBezpiecznie(err.Message, 200))
         UstawStatusBazy("Błąd aktualizacji v" nowaWersja " — sprawdź konsolę", 0xFFF43F5E)
         SetTimer(OdswiezStatusBazy, -5000)
         PokazHUD("Błąd aktualizacji v" nowaWersja, 0xFFF43F5E)
@@ -10521,7 +10871,7 @@ DekodujEncjeHTML(tekst) {
     return wynik
 }
 
-WyciagnijTekstUTF8ZResponse(req, maxChars := 0) {
+WyciagnijTekstUTF8ZResponse(req, maxChars := 2097152) {
     html := ""
     try {
         stream := ComObject("ADODB.Stream")
@@ -10541,7 +10891,7 @@ WyciagnijTekstUTF8ZResponse(req, maxChars := 0) {
 
 ParsujInfoYouTubeHtml(html, videoId) {
     wynik := { dlugosc: 0, tytul: "" }
-    if (html = "")
+    if (html = "" || !CzyPoprawnyVideoId(videoId))
         return wynik
 
     if RegExMatch(html, '"videoId":"' videoId '".{0,400}?"lengthSeconds":"(\d+)"', &m) {
@@ -10562,10 +10912,16 @@ ParsujInfoYouTubeHtml(html, videoId) {
 
 PobierzInfoYouTube(videoId) {
     wynik := { dlugosc: 0, tytul: "" }
+    if !CzyPoprawnyVideoId(videoId)
+        return wynik
+    ytUrl := "https://www.youtube.com/watch?v=" videoId
+    if !CzyDozwolonyUrlSieciowy(ytUrl, "youtube")
+        return wynik
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         req.SetTimeouts(2500, 2500, 2500, 4000)
-        req.Open("GET", "https://www.youtube.com/watch?v=" videoId, false)
+        req.Open("GET", ytUrl, false)
+        KonfigurujBezpiecznyWinHttp(req)
         req.SetRequestHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
         req.SetRequestHeader("Cookie", "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg")
         req.Send()
@@ -10580,10 +10936,22 @@ PobierzInfoYouTubeAsync(videoId, callback) {
     global infoAsyncReq, infoAsyncGen, infoAsyncStart, infoAsyncVid, infoAsyncCb
 
     AnulujPobieranieInfo()
+    if !CzyPoprawnyVideoId(videoId) {
+        if callback
+            callback(videoId, { dlugosc: 0, tytul: "" })
+        return
+    }
+    ytUrl := "https://www.youtube.com/watch?v=" videoId
+    if !CzyDozwolonyUrlSieciowy(ytUrl, "youtube") {
+        if callback
+            callback(videoId, { dlugosc: 0, tytul: "" })
+        return
+    }
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         req.SetTimeouts(2500, 2500, 2500, 4000)
-        req.Open("GET", "https://www.youtube.com/watch?v=" videoId, true)
+        req.Open("GET", ytUrl, true)
+        KonfigurujBezpiecznyWinHttp(req)
         req.SetRequestHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
         req.SetRequestHeader("Cookie", "SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg")
         req.Send()
@@ -10899,7 +11267,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.9.0 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.10.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -11426,7 +11794,7 @@ KonfigurujKluczGeminiGUI() {
     global modalTryb, modalZamykanie, modalAnim, modalHoverId, modalHoverAnim, aiKluczStatus, ostatniInterwalAnim
 
     schowek := Trim(A_Clipboard)
-    if (RegExMatch(schowek, "^AIza[0-9A-Za-z_\-]{28,55}$") && schowek != optGeminiApiKey) {
+    if (RegExMatch(schowek, "^AIza[0-9A-Za-z_\-]{28,100}$") && WalidujKluczAPI(schowek).ok && schowek != optGeminiApiKey) {
         optGeminiApiKey := schowek
         ZapiszUstawienia()
         OdtworzDzwiekUI("update")
@@ -11448,7 +11816,7 @@ KonfigurujKluczGeminiGUI() {
         try aiPoleKlucz.Opt("+Background" ArgbNaHex6(pal.inputBg))
         aiPoleKlucz.Value := optGeminiApiKey
     }
-    aiKluczStatus := "Wklej klucz Gemini (AIza...) lub wpisz ollama:llama3.2"
+    aiKluczStatus := (optGeminiApiKey != "") ? ("Aktywny: " MaskujKluczAPI(optGeminiApiKey) (CzyTrybOllama() ? " (lokalny)" : " (zaszyfrowany DPAPI)")) : "Wklej klucz Gemini (AIza...) lub wpisz ollama:llama3.2"
 
     modalTryb := "aiKey"
     modalZamykanie := false
@@ -11502,7 +11870,14 @@ ZapiszModalKluczAI() {
         return
     }
 
-    optGeminiApiKey := nowyKlucz
+    wal := WalidujKluczAPI(nowyKlucz)
+    if !wal.ok {
+        OdtworzDzwiekUI("warn")
+        LogujZdarzenie("WARN", "YT Nexus AI: odrzucono nieprawidłowy format klucza API")
+        PokazHUD("Nieprawidłowy format klucza (AIza... lub ollama:model)", 0xFFF43F5E)
+        return
+    }
+    optGeminiApiKey := wal.wartosc
     ZapiszUstawienia()
     OdtworzDzwiekUI("update")
     ZamknijModalKluczAI()
@@ -11765,7 +12140,9 @@ WyslijZapytanieGeminiAsync(zapytanie, tryb, modelNadpisz := "", czyFallback := f
         payload := '{"model":"' JsonEscape(modelUzyty) '","stream":false,"messages":[' msgs ']}'
     } else {
         modelUzyty := (modelNadpisz != "") ? modelNadpisz : optGeminiModel
-        url := "https://generativelanguage.googleapis.com/v1beta/models/" modelUzyty ":generateContent?key=" optGeminiApiKey
+        if (modelUzyty != "gemini-2.5-flash" && modelUzyty != "gemini-2.5-pro" && modelUzyty != "gemini-2.0-flash")
+            modelUzyty := "gemini-2.5-flash"
+        url := "https://generativelanguage.googleapis.com/v1beta/models/" modelUzyty ":generateContent"
         contentsJson := ""
         for tura in aiHistoria {
             contentsJson .= (contentsJson != "" ? "," : "")
@@ -11778,11 +12155,19 @@ WyslijZapytanieGeminiAsync(zapytanie, tryb, modelNadpisz := "", czyFallback := f
             . '"generationConfig":{"temperature":' (tryb = "code" ? "0.25" : "0.65") ',"maxOutputTokens":2048}}'
     }
 
+    if !CzyDozwolonyUrlSieciowy(url, czyOl ? "ollama" : "gemini") {
+        LogujZdarzenie("ERR", "YT Nexus AI: zablokowano niedozwolony adres API")
+        return false
+    }
+
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
         req.SetTimeouts(4000, 5000, 10000, 35000)
         req.Open("POST", url, true)
+        KonfigurujBezpiecznyWinHttp(req)
         req.SetRequestHeader("Content-Type", "application/json; charset=utf-8")
+        if !czyOl
+            req.SetRequestHeader("x-goog-api-key", optGeminiApiKey)
         req.Send(TekstNaBajtyUTF8(payload))
 
         aiApiGen += 1
@@ -11805,7 +12190,7 @@ WyslijZapytanieGeminiAsync(zapytanie, tryb, modelNadpisz := "", czyFallback := f
         return true
     } catch as err {
         aiApiWToku := false
-        LogujZdarzenie("ERR", "YT Nexus AI: " err.Message)
+        LogujZdarzenie("ERR", "YT Nexus AI: " PrzytnijTekstBezpiecznie(err.Message, 180))
         return false
     }
 }
@@ -11833,7 +12218,7 @@ SprawdzOdpowiedzGeminiAsync() {
     catch as err {
         AnulujZapytanieGeminiAsync()
         OdtworzDzwiekUI("warn")
-        UstawWynikAI("Błąd połączenia z " (CzyTrybOllama() ? "lokalną Ollamą (czy usługa działa na porcie 11434?)" : "Gemini API") ": " err.Message,
+        UstawWynikAI("Błąd połączenia z " (CzyTrybOllama() ? "lokalną Ollamą (czy usługa działa na porcie 11434?)" : "Gemini API") ": " PrzytnijTekstBezpiecznie(err.Message, 180),
             "Błąd połączenia AI", "Sprawdź połączenie lub klucz API")
         return
     }
@@ -11848,7 +12233,7 @@ SprawdzOdpowiedzGeminiAsync() {
     czyOl := CzyTrybOllama()
 
     rawJson := ""
-    try rawJson := WyciagnijTekstUTF8ZResponse(req)
+    try rawJson := WyciagnijTekstUTF8ZResponse(req, 524288)
     parsed := JsonWyciagnijTekstGemini(rawJson, czyOl)
 
     ; Automatyczny fallback modelu Gemini (np. 2.5 -> 2.0-flash przy 404/429/503)
@@ -11860,7 +12245,7 @@ SprawdzOdpowiedzGeminiAsync() {
 
     if !parsed.ok {
         OdtworzDzwiekUI("warn")
-        LogujZdarzenie("ERR", "YT Nexus AI: " parsed.tekst)
+        LogujZdarzenie("ERR", "YT Nexus AI: " PrzytnijTekstBezpiecznie(parsed.tekst, 260))
         UstawWynikAI(parsed.tekst "`n`nWskazówka: kliknij 'Klucz Gemini' w prawym górnym rogu, aby zweryfikować klucz lub wrócić do silnika lokalnego.",
             "Błąd odpowiedzi AI", "Sprawdź klucz lub limit zapytań")
         return
