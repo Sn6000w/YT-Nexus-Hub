@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.0.0.0
-;@Ahk2Exe-SetProductVersion 4.0.0.0
+;@Ahk2Exe-SetVersion 4.0.5.0
+;@Ahk2Exe-SetProductVersion 4.0.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.0.0"
+APP_VERSION := "4.0.5"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -9771,7 +9771,7 @@ SprawdzGitHubAsync() {
                         bestPrio := prio, bestUrl := u, bestExt := extA
                     }
                 }
-                if (bestUrl != "") {
+                if (bestUrl != "" && RegExMatch(tagVer, "^\d+\.\d+\.\d+$")) {
                     ghAsyncVer := tagVer, ghAsyncUrl := bestUrl, ghAsyncExt := bestExt
                     LogujZdarzenie("OK", "GitHub: znaleziono v" tagVer " — pobieram paczkę ." bestExt "...")
                     UstawStatusBazy("Pobieranie v" tagVer " z GitHub...", pal.accent2)
@@ -9830,6 +9830,10 @@ SprawdzGitHubAsync() {
             dlExt := "ahk"
         else
             dlExt := "zip"
+        if !RegExMatch(mVer, "^\d+\.\d+\.\d+$") {
+            ZakonczBladGitHub(rec, "GitHub (" repo "): nieprawidłowy format wersji w version.json")
+            return
+        }
         ghAsyncVer := mVer, ghAsyncUrl := dlUrl, ghAsyncExt := dlExt
         LogujZdarzenie("OK", "GitHub: znaleziono v" mVer " — pobieram paczkę ." dlExt "...")
         UstawStatusBazy("Pobieranie v" mVer " z GitHub...", pal.accent2)
@@ -10506,6 +10510,15 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             LogujZdarzenie("WARN", "Odrzucono plik .exe poza folderem tymczasowym")
             return "skip"
         }
+        sumaWypak := 0
+        Loop Files, tempDir "\*.*", "R" {
+            sumaWypak += A_LoopFileSize
+            if (sumaWypak > 157286400) {
+                try DirDelete(tempDir, true)
+                LogujZdarzenie("WARN", "Odrzucono paczkę v" nowaWersja " — przekroczono limit 150 MB po rozpakowaniu")
+                return "skip"
+            }
+        }
         if (nowyAhk != "" && FileExist(nowyAhk)) {
             verWewn := OdczytajWersjeZPlikuAhk(nowyAhk)
             if (verWewn = "") {
@@ -10656,7 +10669,11 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 
         zapisanoPrzyWyjsciu := true
         ZapiszUstawienia()
-        if !CzyBezpiecznaSciezkaDlaBat(celKat) || !UruchomSkryptCleanupBat(cmds, mojPid)
+        for scTest in [celKat, hostExe, nowyAhk, nowyExe, A_ScriptFullPath, A_AhkPath] {
+            if (scTest != "" && !CzyBezpiecznaSciezkaDlaBat(scTest))
+                throw Error("Wykryto niebezpieczne znaki w ścieżce aktualizacji")
+        }
+        if !UruchomSkryptCleanupBat(cmds, mojPid)
             throw Error("Nie udało się uruchomić procesu aktualizacji")
         ExitApp()
     } catch as err {
@@ -10732,12 +10749,13 @@ PosprzatajGrafike(*) {
         if (k != "family" && k != "semiFam" && k != "monoFam" && ptr)
             try DllCall("gdiplus\GdipDeleteFont", "ptr", ptr)
     }
-    if czcionki.Has("semiFam") && czcionki["semiFam"]
+    baseFam := czcionki.Has("family") ? czcionki["family"] : 0
+    if czcionki.Has("semiFam") && czcionki["semiFam"] && czcionki["semiFam"] != baseFam
         try DllCall("gdiplus\GdipDeleteFontFamily", "ptr", czcionki["semiFam"])
-    if czcionki.Has("monoFam") && czcionki["monoFam"]
+    if czcionki.Has("monoFam") && czcionki["monoFam"] && czcionki["monoFam"] != baseFam
         try DllCall("gdiplus\GdipDeleteFontFamily", "ptr", czcionki["monoFam"])
-    if czcionki.Has("family") && czcionki["family"]
-        try DllCall("gdiplus\GdipDeleteFontFamily", "ptr", czcionki["family"])
+    if baseFam
+        try DllCall("gdiplus\GdipDeleteFontFamily", "ptr", baseFam)
     for _, ptr in formaty {
         if ptr
             try DllCall("gdiplus\GdipDeleteStringFormat", "ptr", ptr)
@@ -11267,7 +11285,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.0.0 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.0.5 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -11855,7 +11873,7 @@ ZamknijModalKluczAI() {
 }
 
 ZapiszModalKluczAI() {
-    global aiPoleKlucz, optGeminiApiKey, optGeminiModel
+    global aiPoleKlucz, optGeminiApiKey, optGeminiModel, aiKluczStatus
     nowyKlucz := aiPoleKlucz ? Trim(aiPoleKlucz.Value) : ""
 
     if (nowyKlucz = "") {
@@ -11872,9 +11890,11 @@ ZapiszModalKluczAI() {
 
     wal := WalidujKluczAPI(nowyKlucz)
     if !wal.ok {
+        aiKluczStatus := "Nieprawidłowy format — wklej AIza... lub ollama:model"
         OdtworzDzwiekUI("warn")
         LogujZdarzenie("WARN", "YT Nexus AI: odrzucono nieprawidłowy format klucza API")
         PokazHUD("Nieprawidłowy format klucza (AIza... lub ollama:model)", 0xFFF43F5E)
+        RenderUI()
         return
     }
     optGeminiApiKey := wal.wartosc
@@ -12020,8 +12040,13 @@ ObsluzKlikModalaKluczAI(mId) {
             sch := Trim(A_Clipboard)
             if (sch != "" && aiPoleKlucz) {
                 aiPoleKlucz.Value := sch
-                aiKluczStatus := "Wklejono ze schowka — kliknij 'Zapisz klucz' lub naciśnij Enter"
-                OdtworzDzwiekUI("preset")
+                if WalidujKluczAPI(sch).ok {
+                    aiKluczStatus := "Wklejono poprawny format — kliknij 'Zapisz klucz' lub naciśnij Enter"
+                    OdtworzDzwiekUI("preset")
+                } else {
+                    aiKluczStatus := "Uwaga: nieznany format (oczekiwano AIza... lub ollama:model)"
+                    OdtworzDzwiekUI("warn")
+                }
                 try aiPoleKlucz.Focus()
             } else {
                 aiKluczStatus := "Schowek jest pusty"

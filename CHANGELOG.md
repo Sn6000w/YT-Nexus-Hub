@@ -4,6 +4,9 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.0.5 — 2026-12-29
+- **Poprawki po pełnym audycie kodu** — usunięto ryzyko podwójnego zwolnienia czcionki GDI+ przy zamykaniu aplikacji (gdy na systemie brakuje czcionki zastępczej), dodano ochronę przed bombami ZIP (limit `150 MB` po rozpakowaniu), rozszerzono walidację bezpiecznych ścieżek przy aktualizacji, dodano szybsze odrzucanie niepełnych numerów wersji oraz czytelny komunikat błędu przy wklejaniu i zapisywaniu nieprawidłowego klucza API w AI Studio.
+
 ## v4.0.0 — 2026-12-29
 - **Przejście na numerację v4.0.0** — ujednolicono nazwy wszystkich plików i wydania (`v3.9.5 → v4.0.0`, dalej `v4.0.5...`) przy zachowaniu wszystkich dotychczasowych zabezpieczeń (DPAPI, `x-goog-api-key`, TLS 1.2+, ochrona `ZIP-Slip`, maskowanie logów) oraz czystego układu repozytorium.
 

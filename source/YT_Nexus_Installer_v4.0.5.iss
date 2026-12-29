@@ -1,8 +1,8 @@
-﻿; Inno Setup Script — YT Nexus Hub v4.0.0
+﻿; Inno Setup Script — YT Nexus Hub v4.0.5
 ; Kompilacja: kliknij prawym -> Compile (lub uruchom Zbuduj_EXE_i_Instalator.bat)
 
 #define MyAppName "YT Nexus Hub"
-#define MyAppVersion "4.0.0"
+#define MyAppVersion "4.0.5"
 #define MyAppPublisher "YT Nexus"
 #define MyAppExeName "YT_Nexus_Hub.exe"
 
