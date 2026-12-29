@@ -1,7 +1,7 @@
 {
-  "version": "4.1.0",
-  "tag": "v4.1.0",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.1.0.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.1.0.ahk",
-  "changelog": "Wydanie v4.1.0: przebudowany instalator ograniczajacy falszywe alarmy antywirusow — Zainstaluj_YT_Nexus.bat jest lekkim launcherem (bez reg add, taskkill, attrib i kompilowania EXE w TEMP), a instalacja i skroty dzialaja natywnie wewnatrz podpisanego cyfrowo AutoHotkey v2 (YT_Nexus_Hub.ahk)."
+  "version": "4.1.5",
+  "tag": "v4.1.5",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.1.5.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.1.5.ahk",
+  "changelog": "Wydanie v4.1.5: czysty Ustaw_Folder_Update.bat bez PowerShell i reg add (natywny tryb /pick-folder w AutoHotkey v2), limit Count <= 500 przy starcie, pelne zatrzymywanie timerow przy wyjsciu oraz limit 5 MB w podgladzie kodu AI Studio."
 }

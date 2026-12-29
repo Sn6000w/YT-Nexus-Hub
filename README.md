@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.1.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.1.5" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -34,13 +34,13 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 ## Co potrafi aplikacja?
 
 - **Błyskawiczny skok do karty wideo** — automatycznie znajduje otwartą kartę w przeglądarce, włącza odtwarzanie i pełny ekran, pauzuje muzykę w tle oraz płynnie ustawia głośność. Drugie naciśnięcie wraca dokładnie tam, gdzie byłeś.
-- **Losowy moment na YouTube** — jednym skrótem przenosi do losowej sekundy wybranego filmu lub filmu z Twojej listy (z możliwością ustawienia zakresu procentowego i pomijania intra/outra).
+- **Losowy moment na YouTube** — jednym skrótem przenosi do losowej sekundy wybranego filmu lub filmu z Twojej listy (z zakresem procentowym i pomijaniem intra/outra).
 - **Blokada komputera 1 kliknięciem** — przełącza lub minimalizuje okno, zatrzymuje audio, ustawia głośność i blokuje system Windows.
 - **Nowoczesny interfejs i motywy** — płynny, bezramkowy wygląd z 4 gotowymi motywami (*Aurora*, *Emerald*, *Crimson*, *Arctic*) oraz kreatorem własnych kolorów.
 - **Wbudowany asystent AI Studio** — pomaga w obsłudze aplikacji po polsku, skanuje otwarte karty, ma kalkulator z przeliczaniem czasu i opcjonalnie łączy się z Gemini API lub lokalną Ollamą.
-- **Automatyczne aktualizacje** — aplikacja sama sprawdza nowe wydania na GitHubie i aktualizuje się jednym kliknięciem (albo korzysta z lokalnego folderu ZIP).
 - **Czysty Pulpit** — instaluje się w `%LocalAppData%\YT Nexus Hub` i zostawia na Pulpicie tylko jeden skrót z ikoną.
 - **Pełne wsparcie dla polskich znaków** — prawy `Alt` (`AltGr`: `ą ć ę ł ń ó ś ź ż`) nigdy nie uruchamia skrótów.
+- **Prywatność i bezpieczeństwo** — opcjonalny klucz Gemini API szyfrowany przez Windows DPAPI, maskowany w polu wpisywania i wysyłany wyłącznie przez `HTTPS / TLS 1.2+`.
 
 ---
 
@@ -64,16 +64,15 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 1. Zainstaluj bezpłatny, oficjalnie podpisany cyfrowo **[AutoHotkey v2](https://www.autohotkey.com/)**.
 2. Pobierz najnowszy plik ZIP ze strony **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** i rozpakuj archiwum.
-3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.1.0.ahk`** (albo uruchom uproszczony `Zainstaluj_YT_Nexus.bat`, który uruchomi ten sam skrypt z parametrem `/install`).
+3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.1.5.ahk`** (albo uruchom lekki `Zainstaluj_YT_Nexus.bat`, który odpali ten sam skrypt z parametrem `/install`).
 
-> **Wymagania:** Windows 10 lub Windows 11 + bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**. Dzięki uruchamianiu bezpośrednio w podpisanym cyfrowo środowisku `AutoHotkey64.exe` nie powstaje w `%TEMP%` żaden niepodpisany plik `.exe`, co znacząco ogranicza fałszywe alarmy antywirusów (np. Bitdefender, Malwarebytes).
+> **Wymagania:** Windows 10 lub Windows 11 + bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**. Wszystkie pliki `.bat` w paczce (`Zainstaluj_YT_Nexus.bat`, `Ustaw_Folder_Update.bat`) są lekkimi launcherami — nie zawierają PowerShella, `reg add`, `taskkill` ani kompilacji `.exe` w `%TEMP%`.
 
 ---
 
-## Aktualizacje i odinstalowanie
+## Nowe wersje i odinstalowanie
 
-- **Automatyczne aktualizacje:** aplikacja ma już wbudowane połączenie z tym repozytorium (`Sn6000w/YT-Nexus-Hub`). Gdy pojawi się nowa wersja w zakładce **Releases**, możesz zaktualizować program bez ponownego ręcznego pobierania.
-- **Tryb lokalnego ZIP (opcjonalnie):** możesz przełączyć źródło aktualizacji w pasku statusu aplikacji na lokalny folder (np. `Pobrane\YT Nexus Updates`), zmieniany także przez `Ustaw_Folder_Update.bat`.
+- **Nowe wersje:** zawsze dostępne w zakładce **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** (możesz też sprawdzić dostępność bezpośrednio w aplikacji lub wskazać lokalny folder z paczkami ZIP przez `Ustaw_Folder_Update.bat`).
 - **Odinstalowanie:** kliknij *Odinstaluj całkowicie...* w ikonie aplikacji obok zegara albo uruchom `Odinstaluj_YT_Nexus.bat` — usuwa pliki, skróty, autostart i ustawienia.
 
 <details>
@@ -96,11 +95,9 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 <br/>
 
-Projekt jest **w 100% otwarty** — cały kod źródłowy aplikacji leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing) i legalnie korzysta ze skrótów klawiszowych (`InstallKeybdHook`), niektóre skanery heurystyczne (np. Bitdefender, Malwarebytes) potrafią zgłosić **fałszywy alarm**.
+Projekt jest **w 100% otwarty** — cały kod źródłowy leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing) i legalnie korzysta ze skrótów klawiszowych (`InstallKeybdHook`), niektóre skanery heurystyczne (np. Bitdefender, Malwarebytes) potrafią zgłosić **fałszywy alarm**.
 
-W wersji **v4.1.0** usunęliśmy z `Zainstaluj_YT_Nexus.bat` wszystkie operacje wywołujące alerty heurystyczne (brak `reg add`, `taskkill`, `attrib` oraz kompilowania `.exe` w `%TEMP%` i przenoszenia go do `%LocalAppData%`). Najpewniejszym sposobem jest instalacja przez oficjalnie podpisany **`AutoHotkey64.exe`** (bezpośrednie uruchomienie pliku `.ahk` lub przez nowy lekki `Zainstaluj_YT_Nexus.bat`). Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do producenta antywirusa (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
-
-W aplikacji zastosowano również zabezpieczenia danych i połączeń: szyfrowanie opcjonalnego klucza Gemini API przez Windows DPAPI, maskowanie pola wpisywania i logów, wymuszenie `HTTPS` / `TLS 1.2+`, listę dozwolonych adresów aktualizacji, ochronę przed ZIP-Slip oraz limity rozmiaru pobieranych plików.
+W wersjach **v4.1.0–v4.1.5** usunęliśmy z `Zainstaluj_YT_Nexus.bat` i `Ustaw_Folder_Update.bat` PowerShella, `reg add`, `taskkill`, `attrib` oraz kompilowanie `.exe` w `%TEMP%`. Najpewniejszym sposobem jest uruchamianie pliku `.ahk` przez oficjalnie podpisany **`AutoHotkey64.exe`**. Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do jego producenta (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
 
 </details>
 
@@ -109,19 +106,10 @@ W aplikacji zastosowano również zabezpieczenia danych i połączeń: szyfrowan
 
 <br/>
 
-Nie. Wszystkie ustawienia i lista filmów są zapisywane lokalnie w Twoim systemie Windows (opcjonalny klucz Gemini API jest szyfrowany przez **Windows DPAPI**, maskowany w interfejsie i przesyłany wyłącznie w nagłówku `x-goog-api-key` przez `HTTPS / TLS 1.2+`). Sieć wykorzystywana jest wyłącznie do:
-- sprawdzania i pobierania nowych wersji z tego repozytorium GitHub,
+Nie. Wszystkie ustawienia i lista filmów są zapisywane lokalnie w Windows (opcjonalny klucz Gemini API jest szyfrowany przez **Windows DPAPI**, maskowany w interfejsie i przesyłany wyłącznie w nagłówku `x-goog-api-key` przez `HTTPS / TLS 1.2+`). Sieć wykorzystywana jest wyłącznie do:
 - pobierania tytułów/miniaturek z YouTube dla dodanych linków,
+- sprawdzania, czy w zakładce Releases pojawiła się nowsza wersja aplikacji,
 - opcjonalnych zapytań do AI Studio, **tylko jeśli sam podasz własny klucz Gemini API** lub uruchomisz lokalną Ollamę.
-
-</details>
-
-<details>
-<summary><b>Używam jeszcze starej wersji (v3.6.5 lub starszej) — jak włączyć auto-update?</b></summary>
-
-<br/>
-
-Pobierz i uruchom raz najnowszą paczkę z **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** — od tej pory aktualizacje będą działać w pełni automatycznie.
 
 </details>
 

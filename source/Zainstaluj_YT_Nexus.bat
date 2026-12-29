@@ -1,13 +1,13 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title YT Nexus Hub v4.1.0 - Launcher
+title YT Nexus Hub v4.1.5 - Launcher
 
-set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v4.1.0.ahk"
+set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v4.1.5.ahk"
 set "SRC_EXE=%~dp0build\YT_Nexus_Hub.exe"
 
 echo ============================================================
-echo   YT Nexus Hub v4.1.0
+echo   YT Nexus Hub v4.1.5
 echo ============================================================
 echo.
 
@@ -49,7 +49,7 @@ echo.
 echo Aby uruchomic YT Nexus Hub bez ostrzezen od niepodpisanych plikow:
 echo   1. Zainstaluj bezplatny AutoHotkey v2 ze strony https://www.autohotkey.com/
 echo   2. Kliknij dwukrotnie plik:
-echo      YouTube NEXUS Hub - YT Random TIME v4.1.0.ahk
+echo      YouTube NEXUS Hub - YT Random TIME v4.1.5.ahk
 echo      ^(nie musisz wtedy uruchamiac zadnego pliku .bat!^)
 echo.
 pause

@@ -4,6 +4,11 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.1.5 — 2026-12-30
+- **Czysty `Ustaw_Folder_Update.bat` (bez PowerShell i `reg add`)** — skrypt jest teraz lekkim launcherem (~1,3 KB) i wywołuje natywny wybór folderu wewnątrz podpisanego cyfrowo `AutoHotkey64.exe` (`/pick-folder`, okno `DirSelect` + natywny zapis rejestru).
+- **Poprawki stabilności i bezpieczeństwa po ponownym audycie:** ograniczenie pętli odczytu listy filmów z rejestru (`Count <= 500`), zatrzymywanie wszystkich timerów przy zamykaniu (`OtworzKreatorMotywu`, `UruchomSkryptR`, `UruchomSkryptY`), limit `5 MB` przy skanowaniu pliku źródłowego w AI Studio oraz preferowanie jawnego `YT_Nexus_Hub.ahk`.
+- **Czystszy opis projektu** — uproszczono opis repozytorium i `README.md` tak, aby skupiały się na funkcjach aplikacji.
+
 ## v4.1.0 — 2026-12-30
 - **Przebudowany instalator bez wzorców wywołujących fałszywe alarmy antywirusów** — `Zainstaluj_YT_Nexus.bat` jest teraz lekkim launcherem (~1,8 KB): usunięto z niego `reg add`, `taskkill`, `attrib` oraz kompilowanie/przenoszenie niepodpisanego `.exe` z `%TEMP%` do `%LocalAppData%`.
 - **Natywna instalacja wewnątrz podpisanego AutoHotkey v2 (`/install`)** — aplikacja kopiuje się jako zwykły, widoczny plik `YT_Nexus_Hub.ahk` do `%LocalAppData%\YT Nexus Hub`, tworzy skróty wskazujące na oficjalny `AutoHotkey64.exe` (także gdy `.ahk` jest skojarzone z innym edytorem) i zamyka starszą instancję łagodnie przez IPC bez `taskkill`.

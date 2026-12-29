@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.1.0.0
-;@Ahk2Exe-SetProductVersion 4.1.0.0
+;@Ahk2Exe-SetVersion 4.1.5.0
+;@Ahk2Exe-SetProductVersion 4.1.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.1.0"
+APP_VERSION := "4.1.5"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -20,6 +20,7 @@ APP_TITLE := "YT Nexus Hub v" APP_VERSION
 startWTray := false
 startZReload := false
 startZInstall := false
+startZPickFolder := false
 for arg in A_Args {
     if (arg = "/tray" || arg = "-tray")
         startWTray := true
@@ -27,6 +28,13 @@ for arg in A_Args {
         startZReload := true
     else if (arg = "/install" || arg = "-install")
         startZInstall := true
+    else if (arg = "/pick-folder" || arg = "-pick-folder")
+        startZPickFolder := true
+}
+
+if startZPickFolder {
+    WybierzFolderAktualizacjiStandalone()
+    ExitApp()
 }
 
 if A_IsCompiled && UruchomNowszySkryptJesliIstnieje() {
@@ -5693,6 +5701,7 @@ WczytajUstawienia() {
     }
 
     if hasCount {
+        cnt := Clamp(cnt, 0, 500)
         if (cnt > 0) {
             Loop cnt {
                 idx := A_Index
@@ -10028,6 +10037,32 @@ ZainicjalizujFolderAktualizacjiPrzyStarcie() {
     folderAktualizacji := RTrim(regFolder, "\")
 }
 
+WybierzFolderAktualizacjiStandalone() {
+    regKey := "HKCU\Software\YT_Nexus_Hub"
+    folderName := "YT Nexus Updates"
+    defDir := EnvGet("USERPROFILE") "\Downloads\" folderName
+    curDir := ""
+    try curDir := Trim(RegRead(regKey, "FolderAktualizacji"))
+    startKat := (curDir != "" && DirExist(curDir)) ? curDir : (EnvGet("USERPROFILE") "\Downloads")
+    wybrany := DirSelect("*" startKat, 3, "Wybierz dokladny folder na aktualizacje YT Nexus")
+    if (wybrany = "") {
+        if (curDir != "") {
+            MsgBox("Zachowano dotychczasowy folder aktualizacji:`n" curDir, "YT Nexus Hub", "Iconi")
+            return
+        }
+        finalDir := defDir
+    } else {
+        wybrany := RTrim(wybrany, "\")
+        if CzyFolderWymagaPodfolderuUpdate(wybrany)
+            finalDir := wybrany "\" folderName
+        else
+            finalDir := wybrany
+    }
+    try DirCreate(finalDir)
+    try RegWrite(finalDir, "REG_SZ", regKey, "FolderAktualizacji")
+    MsgBox("Zapisano folder aktualizacji:`n" finalDir, "YT Nexus Hub", "Iconi")
+}
+
 WybierzFolderAktualizacjiGUI() {
     global regUstawienia, nazwaFolderuUpdate, folderAktualizacji, ostatniSprawdzonyPlik
     startKat := DirExist(folderAktualizacji) ? folderAktualizacji : (EnvGet("USERPROFILE") "\Downloads")
@@ -10755,6 +10790,9 @@ PosprzatajGrafike(*) {
     SetTimer(PokazOknoPlynnie, 0)
     SetTimer(SprawdzAktualizacje, 0)
     SetTimer(SprawdzFolderAktualizacji, 0)
+    SetTimer(OtworzKreatorMotywu, 0)
+    SetTimer(UruchomSkryptR, 0)
+    SetTimer(UruchomSkryptY, 0)
     AnulujZapytanieGitHubAsync()
     ZamknijSilnikAudioUI()
     SetTimer(OdswiezStatusBazy, 0)
@@ -11338,7 +11376,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.1.0 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.1.5 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -13068,7 +13106,7 @@ ObliczWyrazenieMatematyczneAI(tekst) {
 PobierzSciezkeKoduZrodlowegoAI() {
     if !A_IsCompiled && FileExist(A_ScriptFullPath)
         return A_ScriptFullPath
-    for kand in [A_ScriptDir "\.nexus_core.ahk", EnvGet("LOCALAPPDATA") "\YT Nexus Hub\.nexus_core.ahk", A_ScriptDir "\YT_Nexus_Hub.ahk"] {
+    for kand in [A_ScriptDir "\YT_Nexus_Hub.ahk", EnvGet("LOCALAPPDATA") "\YT Nexus Hub\YT_Nexus_Hub.ahk", A_ScriptDir "\.nexus_core.ahk", EnvGet("LOCALAPPDATA") "\YT Nexus Hub\.nexus_core.ahk"] {
         if FileExist(kand)
             return kand
     }
@@ -13079,7 +13117,11 @@ PrzeszukajKodZrodlowyAI(zapytanie, maxWynikow := 5, zwrocCialo := false) {
     sc := PobierzSciezkeKoduZrodlowegoAI()
     if (sc = "")
         return ""
-    try tresc := FileRead(sc, "UTF-8")
+    try {
+        if (FileGetSize(sc) > 5242880)
+            return ""
+        tresc := FileRead(sc, "UTF-8")
+    }
     catch
         return ""
 
