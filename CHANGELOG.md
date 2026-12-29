@@ -4,8 +4,13 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.2.0 — 2026-12-30
+- **Wycieki i bezpieczeństwo w rdzeniu AHK v2:** zamknięto wycieki strumieni COM `ADODB.Stream` (`try ... finally Close()`) i dodano limit rozmiaru odpowiedzi (`Content-Length` + `SafeArray`) w `WyciagnijTekstUTF8ZResponse()` oraz `TekstNaBajtyUTF8()`, zwalnianie uchwytów `hGdipLib`/`hMsimgLib` po `GdiplusShutdown`, unikalne nazwy plików tymczasowych (`PID + TickCount`), limit długości linii w `UruchomSkryptCleanupBat()`, limit zasobów ikony w `WyciagnijIkoneZExe()` (`<= 64` ikon, `<= 16 MB`) oraz usunięto nieużywaną funkcję `PoliczOstrzezeniaWKonsoli()`.
+- **Pewniejsze aktualizacje i deinstalacja:** zachowywanie rzeczywistego kodu HTTP (`404`/`429`/`503`) w `SprawdzOdpowiedzGeminiAsync()` przy odpowiedziach nie-JSON, zabezpieczenie `OdinstalujAplikacjeZGUI()` przed usunięciem folderu `YT Nexus Updates`, jawny plik `YT_Nexus_Hub.ahk` zamiast `.nexus_core.ahk` w awaryjnej aktualizacji, walidacja `docelowyAhk` przed startem skryptu aktualizacji oraz czyszczenie starych paczek ZIP tylko na najwyższym poziomie folderu aktualizacji.
+- **Poprawki instalatora i deinstalatora:** z `YT_Nexus_Installer_v4.2.0.iss` usunięto zbyt szerokie `taskkill /FI "WINDOWTITLE eq YT Nexus Hub*"`, a `Odinstaluj_YT_Nexus.bat` odczytuje rzeczywistą ścieżkę Pulpitu (w tym OneDrive), czyści `YT_Nexus_ZipList_*.txt` i przechodzi do `%TEMP%` przed usunięciem folderu.
+- **Porządki w repozytorium GitHub:** usunięto osierocony tag `v3.10.5`, wyłączono nieaktywne definicje workflow oraz odświeżono opis wydania `v3.9.5`.
 ## v4.1.5 — 2026-12-30
-- **Czysty `Ustaw_Folder_Update.bat` (bez PowerShell i `reg add`)** — skrypt jest teraz lekkim launcherem (~1,3 KB) i wywołuje natywny wybór folderu wewnątrz podpisanego cyfrowo `AutoHotkey64.exe` (`/pick-folder`, okno `DirSelect` + natywny zapis rejestru).
+- **Czysty `Ustaw_Folder_Update.bat` (bez PowerShell i `reg add`)** — skrypt jest teraz lekkim launcherem (~1,5 KB) i wywołuje natywny wybór folderu wewnątrz podpisanego cyfrowo `AutoHotkey64.exe` (`/pick-folder`, okno `DirSelect` + natywny zapis rejestru).
 - **Poprawki stabilności i bezpieczeństwa po ponownym audycie:** ograniczenie pętli odczytu listy filmów z rejestru (`Count <= 500`), zatrzymywanie wszystkich timerów przy zamykaniu (`OtworzKreatorMotywu`, `UruchomSkryptR`, `UruchomSkryptY`), limit `5 MB` przy skanowaniu pliku źródłowego w AI Studio oraz preferowanie jawnego `YT_Nexus_Hub.ahk`.
 - **Czystszy opis projektu** — uproszczono opis repozytorium i `README.md` tak, aby skupiały się na funkcjach aplikacji.
 
@@ -19,10 +24,10 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 ## v4.0.0 — 2026-12-29
 - **Przejście na numerację v4.0.0** — ujednolicono nazwy wszystkich plików i wydania (`v3.9.5 → v4.0.0`, dalej `v4.0.5...`) przy zachowaniu wszystkich dotychczasowych zabezpieczeń (DPAPI, `x-goog-api-key`, TLS 1.2+, ochrona `ZIP-Slip`, maskowanie logów) oraz czystego układu repozytorium.
 
-## v3.10.5 — 2026-12-29
+## v3.10.5 (przejściowa przed v4.0.0) — 2026-12-29
 - **Czystsze wydania i opis projektu** — z repozytorium usunięto zbędne pliki automatyzacji; na GitHubie zostały wyłącznie pliki potrzebne użytkownikom, a gotowa paczka w zakładce **Releases** zawsze zawiera płaski zestaw 6 plików do rozpakowania.
 
-## v3.10.0 — 2026-12-29
+## v3.10.0 (przemianowana na GitHubie na v3.9.5) — 2026-12-29
 - **Przejrzysty układ projektu** — pliki źródłowe aplikacji przeniesiono do folderu `source/`, aby strona główna repozytorium była prosta i czytelna dla wszystkich odwiedzających.
 
 ## v3.9.5 — 2026-12-29

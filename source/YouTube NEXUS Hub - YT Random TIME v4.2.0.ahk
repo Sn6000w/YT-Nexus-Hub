@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.1.5.0
-;@Ahk2Exe-SetProductVersion 4.1.5.0
+;@Ahk2Exe-SetVersion 4.2.0.0
+;@Ahk2Exe-SetProductVersion 4.2.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,8 +11,10 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.1.5"
+APP_VERSION := "4.2.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
+hGdipLib := 0
+hMsimgLib := 0
 
 ; ============================================================
 ; ODCZYT ARGUMENTÓW STARTU (/tray = autostart, /reload = przeładowanie)
@@ -1982,7 +1984,7 @@ OdszyfrujDPAPI(dane) {
 SprawdzBezpieczenstwoZip(zipPath, maxWpisow := 100) {
     if !CzyBezpiecznaSciezkaDlaBat(zipPath)
         return { ok: false, powod: "Niebezpieczne znaki w ścieżce archiwum ZIP" }
-    listFile := A_Temp "\YT_Nexus_ZipList_" A_TickCount ".txt"
+    listFile := A_Temp "\YT_Nexus_ZipList_" ProcessExist() "_" A_TickCount ".txt"
     if !CzyBezpiecznaSciezkaDlaBat(listFile)
         return { ok: false, powod: "Niebezpieczna ścieżka tymczasowa" }
     try {
@@ -7267,11 +7269,13 @@ InicjalizujGrafike() {
     global fnResetWorldTransform, fnScaleWorldTransform
     global fnBitBlt, fnAlphaBlend, fnFillRect, fnGetDC, fnReleaseDC
     global physW, physH, scale, czcionki, formaty
-    global pCardRightPath, pThumbPath, pConsoleClipPath
+    global pCardRightPath, pThumbPath, pConsoleClipPath, hGdipLib, hMsimgLib
 
     hGdip := DllCall("LoadLibrary", "str", "gdiplus", "ptr")
     hGdi32 := DllCall("GetModuleHandle", "str", "gdi32", "ptr")
     hMsimg := DllCall("LoadLibrary", "str", "msimg32", "ptr")
+    hGdipLib := hGdip
+    hMsimgLib := hMsimg
     hUser32 := DllCall("GetModuleHandle", "str", "user32", "ptr")
 
     fnFillPath          := DllCall("GetProcAddress", "ptr", hGdip, "astr", "GdipFillPath", "ptr")
@@ -9345,7 +9349,7 @@ UtworzSkrotyAplikacji(celExe, celKat, argSkrot := "", czyAutostart := -1) {
 }
 
 UruchomSkryptCleanupBat(komendy, mojPid := 0) {
-    batPath := A_Temp "\YT_Nexus_Apply_" A_TickCount ".bat"
+    batPath := A_Temp "\YT_Nexus_Apply_" ProcessExist() "_" A_TickCount ".bat"
     if !CzyBezpiecznaSciezkaDlaBat(batPath)
         return false
     pidNum := RegExMatch(String(mojPid), "^\d+$") ? Integer(mojPid) : 0
@@ -9364,7 +9368,7 @@ UruchomSkryptCleanupBat(komendy, mojPid := 0) {
         linie .= "ping -n 2 127.0.0.1 >nul`r`n"
     }
     for cmdLine in komendy {
-        if (InStr(cmdLine, "`r") || InStr(cmdLine, "`n"))
+        if (InStr(cmdLine, "`r") || InStr(cmdLine, "`n") || StrLen(cmdLine) > 4000)
             return false
         linie .= cmdLine "`r`n"
     }
@@ -9444,11 +9448,17 @@ OdinstalujAplikacjeZGUI() {
     mojPid := ProcessExist()
 
     cmds := []
-    if DirExist(appDir)
+    if (DirExist(appDir) && CzyBezpiecznaSciezkaDlaBat(appDir))
         cmds.Push('rmdir /S /Q "' appDir '" >nul 2>&1')
     if (hostExe != "") {
         SplitPath(hostExe, , &hostDir)
-        if (StrLower(hostDir) != StrLower(appDir) && InStr(StrLower(hostDir), "yt nexus") && DirExist(hostDir))
+        SplitPath(hostDir, &hostLeaf)
+        if (StrLower(hostDir) != StrLower(appDir)
+            && !CzyFolderInstalacjiNiebezpieczny(hostDir)
+            && !InStr(StrLower(hostDir), "updates")
+            && RegExMatch(hostLeaf, "i)^yt[ _-]nexus(?:[ _-]hub)?$")
+            && CzyBezpiecznaSciezkaDlaBat(hostDir)
+            && DirExist(hostDir))
             cmds.Push('rmdir /S /Q "' hostDir '" >nul 2>&1')
     }
     if (cmds.Length > 0)
@@ -10306,7 +10316,7 @@ PosprzatajStarePaczkiUpdate(loguj := false) {
 
     usuniete := 0
     stare := []
-    Loop Files, folderAktualizacji "\*.zip", "R" {
+    Loop Files, folderAktualizacji "\*.zip" {
         if !InStr(StrLower(A_LoopFileName), "nexus")
             continue
         ver := WyciagnijWersjeZNazwy(A_LoopFileName)
@@ -10426,7 +10436,7 @@ WyciagnijIkoneZExe(exePath, outIcoPath) {
 
         idType := NumGet(pGrp, 2, "ushort")
         idCount := NumGet(pGrp, 4, "ushort")
-        if (idType != 1 || idCount < 1 || grpSize < 6 + idCount * 14)
+        if (idType != 1 || idCount < 1 || idCount > 64 || grpSize < 6 + idCount * 14)
             return false
 
         wpisy := []
@@ -10441,7 +10451,7 @@ WyciagnijIkoneZExe(exePath, outIcoPath) {
             iconSize := DllCall("SizeofResource", "ptr", hMod, "ptr", hIconRes, "uint")
             hIconData := DllCall("LoadResource", "ptr", hMod, "ptr", hIconRes, "ptr")
             pIcon := hIconData ? DllCall("LockResource", "ptr", hIconData, "ptr") : 0
-            if (!pIcon || iconSize <= 0)
+            if (!pIcon || iconSize <= 0 || iconSize > 4194304 || totalData + iconSize > 16777216)
                 continue
             wpisy.Push({ headPtr: pGrp + entryOff, pData: pIcon, size: iconSize })
             totalData += iconSize
@@ -10522,7 +10532,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
         return "skip"
     }
 
-    tempDir := A_Temp "\YT_Nexus_Update_" A_TickCount
+    tempDir := A_Temp "\YT_Nexus_Update_" ProcessExist() "_" A_TickCount
     if !CzyBezpiecznaSciezkaDlaBat(tempDir) {
         LogujZdarzenie("WARN", "Odrzucono aktualizację — nieprawidłowa ścieżka tymczasowa")
         return "skip"
@@ -10647,6 +10657,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             RenderUI()
         PokazHUD("Aktualizacja do v" nowaWersja "...", 0xFF34D399)
 
+        docelowyAhk := ""
         hostExe := PobierzSciezkeHostExe()
         mojPid := ProcessExist()
         cmds := []
@@ -10703,13 +10714,14 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             } else {
                 if (nowyAhk = "" || !FileExist(nowyAhk))
                     throw Error("Brak pliku .ahk do uruchomienia w trybie /script")
-                docelowyAhk := celKat "\.nexus_core.ahk"
+                docelowyAhk := celKat "\YT_Nexus_Hub.ahk"
                 if (StrLower(celExe) != StrLower(hostExe))
                     cmds.Push('copy /Y "' hostExe '" "' celExe '" >nul 2>&1')
-                if FileExist(docelowyAhk)
-                    try FileSetAttrib("-HS", docelowyAhk)
+                legacyCore := celKat "\.nexus_core.ahk"
+                if FileExist(legacyCore)
+                    try FileSetAttrib("-HS", legacyCore)
                 cmds.Push('copy /Y "' nowyAhk '" "' docelowyAhk '" >nul 2>&1')
-                cmds.Push('del /F /Q "' celKat '\YT_Nexus_Hub.ahk" >nul 2>&1')
+                cmds.Push('del /F /Q "' legacyCore '" >nul 2>&1')
                 cmds.Push('del /F /Q "' celKat '\YouTube NEXUS Hub - YT Random TIME v*.ahk" >nul 2>&1')
                 if niebezpiecznyHost {
                     cmds.Push('del /F /Q "' hostDir '\YT_Nexus_Hub.ahk" >nul 2>&1')
@@ -10738,7 +10750,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
         }
 
         if (folderAktualizacji != "" && DirExist(folderAktualizacji)) {
-            Loop Files, folderAktualizacji "\*.zip", "R" {
+            Loop Files, folderAktualizacji "\*.zip" {
                 if !InStr(StrLower(A_LoopFileName), "nexus")
                     continue
                 vZ := WyciagnijWersjeZNazwy(A_LoopFileName)
@@ -10757,7 +10769,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 
         zapisanoPrzyWyjsciu := true
         ZapiszUstawienia()
-        for scTest in [celKat, hostExe, nowyAhk, nowyExe, A_ScriptFullPath, A_AhkPath] {
+        for scTest in [celKat, hostExe, nowyAhk, nowyExe, docelowyAhk, A_ScriptFullPath, A_AhkPath] {
             if (scTest != "" && !CzyBezpiecznaSciezkaDlaBat(scTest))
                 throw Error("Wykryto niebezpieczne znaki w ścieżce aktualizacji")
         }
@@ -10775,7 +10787,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 }
 
 PosprzatajGrafike(*) {
-    global gdipToken, gdipLoaded, memDC, memBM, memOldBM, pG
+    global gdipToken, gdipLoaded, memDC, memBM, memOldBM, pG, hGdipLib, hMsimgLib
     global bgDC, bgBM, bgOldBM, pBgG, bgPrevDC, bgPrevBM, bgPrevOldBM, pSharedBrush, pSharedPen, pSharedPath
     global czcionki, formaty, pCardRightPath, pThumbPath, pConsoleClipPath, cursorSprite, hudGui
     global szybkiTimerAktywny, zapisanoPrzyWyjsciu, fadeAktywny
@@ -10872,6 +10884,14 @@ PosprzatajGrafike(*) {
     }
     if (gdipLoaded && gdipToken)
         try DllCall("gdiplus\GdiplusShutdown", "ptr", gdipToken)
+    if hMsimgLib {
+        try DllCall("FreeLibrary", "ptr", hMsimgLib)
+        hMsimgLib := 0
+    }
+    if hGdipLib {
+        try DllCall("FreeLibrary", "ptr", hGdipLib)
+        hGdipLib := 0
+    }
 }
 
 ; ============================================================
@@ -10982,18 +11002,35 @@ DekodujEncjeHTML(tekst) {
 
 WyciagnijTekstUTF8ZResponse(req, maxChars := 2097152) {
     html := ""
+    maxBytes := (maxChars > 0) ? Min(10485760, maxChars * 4 + 65536) : 10485760
+    clResp := PobierzContentLengthWinHttp(req)
+    if (clResp > maxBytes)
+        return ""
+    stream := 0
     try {
+        arrResp := req.ResponseBody
+        if (ComObjType(arrResp) != 0x2011)
+            return ""
+        pSA := ComObjValue(arrResp)
+        lbR := 0, ubR := 0
+        DllCall("oleaut32\SafeArrayGetLBound", "ptr", pSA, "uint", 1, "int*", &lbR)
+        DllCall("oleaut32\SafeArrayGetUBound", "ptr", pSA, "uint", 1, "int*", &ubR)
+        szResp := ubR - lbR + 1
+        if (szResp <= 0 || szResp > maxBytes)
+            return ""
         stream := ComObject("ADODB.Stream")
         stream.Type := 1
         stream.Open()
-        stream.Write(req.ResponseBody)
+        stream.Write(arrResp)
         stream.Position := 0
         stream.Type := 2
         stream.Charset := "utf-8"
         html := (maxChars > 0) ? stream.ReadText(maxChars) : stream.ReadText()
-        stream.Close()
     } catch {
         try html := (maxChars > 0) ? SubStr(req.ResponseText, 1, maxChars) : req.ResponseText
+    } finally {
+        if stream
+            try stream.Close()
     }
     return html
 }
@@ -11376,7 +11413,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.1.5 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.2.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -11388,15 +11425,6 @@ PoliczBledyWKonsoli() {
     return ile
 }
 
-PoliczOstrzezeniaWKonsoli() {
-    global logLista
-    ile := 0
-    for wpis in logLista {
-        if (wpis.typ = "WARN")
-            ile += 1
-    }
-    return ile
-}
 
 ObliczGeometrieAI() {
     global uiW, uiH
@@ -11875,14 +11903,16 @@ TekstNaBajtyUTF8(tekst) {
     stream.Type := 2
     stream.Charset := "utf-8"
     stream.Open()
-    stream.WriteText(tekst)
-    stream.Position := 0
-    stream.Type := 1
-    if (stream.Size >= 3)
-        stream.Position := 3
-    bajty := stream.Read()
-    stream.Close()
-    return bajty
+    try {
+        stream.WriteText(tekst)
+        stream.Position := 0
+        stream.Type := 1
+        if (stream.Size >= 3)
+            stream.Position := 3
+        return stream.Read()
+    } finally {
+        try stream.Close()
+    }
 }
 
 CzyTrybOllama() {
@@ -12348,9 +12378,13 @@ SprawdzOdpowiedzGeminiAsync() {
     czasMs := A_TickCount - aiApiStart
     czyOl := CzyTrybOllama()
 
+    httpStatus := 0
+    try httpStatus := req.Status
     rawJson := ""
     try rawJson := WyciagnijTekstUTF8ZResponse(req, 524288)
     parsed := JsonWyciagnijTekstGemini(rawJson, czyOl)
+    if (!parsed.ok && parsed.code = 0 && httpStatus >= 400)
+        parsed := { ok: false, tekst: (czyOl ? "Błąd HTTP Ollama (" : "Błąd HTTP Gemini API (") httpStatus "): " parsed.tekst, code: httpStatus }
 
     ; Automatyczny fallback modelu Gemini (np. 2.5 -> 2.0-flash przy 404/429/503)
     if (!parsed.ok && !czyOl && !aiApiFallbackUsed && (parsed.code = 404 || parsed.code = 429 || parsed.code = 503) && aiApiModelAkt != "gemini-2.0-flash") {
