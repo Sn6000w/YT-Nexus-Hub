@@ -1,7 +1,7 @@
 {
-  "version": "4.0.5",
-  "tag": "v4.0.5",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.0.5.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.0.5.ahk",
-  "changelog": "Wydanie v4.0.5: poprawki po pelnym audycie — ochrona przed podwojnym zwolnieniem czcionki GDI+, limit rozmiaru po rozpakowaniu ZIP (150 MB), pelna walidacja sciezek aktualizacji, szybsze odrzucanie niepelnych wersji oraz komunikaty walidacji w oknie klucza AI."
+  "version": "4.1.0",
+  "tag": "v4.1.0",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.1.0.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.1.0.ahk",
+  "changelog": "Wydanie v4.1.0: przebudowany instalator ograniczajacy falszywe alarmy antywirusow — Zainstaluj_YT_Nexus.bat jest lekkim launcherem (bez reg add, taskkill, attrib i kompilowania EXE w TEMP), a instalacja i skroty dzialaja natywnie wewnatrz podpisanego cyfrowo AutoHotkey v2 (YT_Nexus_Hub.ahk)."
 }

@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.0.5.0
-;@Ahk2Exe-SetProductVersion 4.0.5.0
+;@Ahk2Exe-SetVersion 4.1.0.0
+;@Ahk2Exe-SetProductVersion 4.1.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.0.5"
+APP_VERSION := "4.1.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -44,6 +44,9 @@ if ObsluzIstniejaceInstancje() {
 }
 
 ZamknijStareSkryptyYT()
+if (!A_IsCompiled && startZInstall && ZainstalujNatywnieZAhk()) {
+    ExitApp()
+}
 if MigrujZPulituJesliTrzeba() {
     ExitApp()
 }
@@ -9373,10 +9376,11 @@ NaprawSkrotyAplikacji() {
     global optAutostart
     hostExe := PobierzSciezkeHostExe()
     czyHostScript := CzyHostSkompilowany()
-    celSciezka := (hostExe != "") ? hostExe : A_ScriptFullPath
-    SplitPath(celSciezka, , &celKat)
-    ikona := (hostExe != "") ? hostExe : ""
-    argSkrot := czyHostScript ? BudujArgumentySkryptu(A_ScriptFullPath) : ""
+    celSciezka := (hostExe != "") ? hostExe : A_AhkPath
+    celKat := (hostExe != "") ? RegExReplace(hostExe, "\\[^\\]+$") : A_ScriptDir
+    icoLocal := FileExist(celKat "\yt_nexus.ico") ? (celKat "\yt_nexus.ico") : ""
+    ikona := (hostExe != "") ? hostExe : ((icoLocal != "") ? icoLocal : A_AhkPath)
+    argSkrot := (hostExe != "") ? (czyHostScript ? BudujArgumentySkryptu(A_ScriptFullPath) : "") : ('"' A_ScriptFullPath '"')
 
     try {
         ; Pulpit
@@ -9443,6 +9447,55 @@ OdinstalujAplikacjeZGUI() {
     try okno.Hide()
     A_IconHidden := true
     ExitApp()
+}
+
+ZainstalujNatywnieZAhk() {
+    appDir := EnvGet("LOCALAPPDATA") "\YT Nexus Hub"
+    if (StrLower(RTrim(A_ScriptDir, "\")) = StrLower(RTrim(appDir, "\")))
+        return false
+    try {
+        DirCreate(appDir)
+        celAhk := appDir "\YT_Nexus_Hub.ahk"
+        FileCopy(A_ScriptFullPath, celAhk, true)
+
+        ; Zachowaj ikone, jesli lezy obok zrodla
+        for icoName in ["yt_nexus.ico", "yt_random.ico"] {
+            if FileExist(A_ScriptDir "\" icoName) {
+                try FileCopy(A_ScriptDir "\" icoName, appDir "\" icoName, true)
+                break
+            }
+        }
+
+        ; Usun stary plik z kropka bez ukrytych atrybutow
+        staryCore := appDir "\.nexus_core.ahk"
+        if FileExist(staryCore) {
+            try FileSetAttrib("-HS", staryCore)
+            try FileDelete(staryCore)
+        }
+
+        ; Utworz domyslny folder aktualizacji i zapisz w rejestrze (tylko jesli brak wpisu)
+        regKey := "HKCU\Software\YT_Nexus_Hub"
+        curUpd := ""
+        try curUpd := Trim(RegRead(regKey, "FolderAktualizacji"))
+        if (curUpd = "") {
+            defUpd := EnvGet("USERPROFILE") "\Downloads\YT Nexus Updates"
+            try DirCreate(defUpd)
+            try RegWrite(defUpd, "REG_SZ", regKey, "FolderAktualizacji")
+        }
+
+        ; Skroty bezposrednio do podpisanego cyfrowo AutoHotkey64.exe
+        ikona := FileExist(appDir "\yt_nexus.ico") ? (appDir "\yt_nexus.ico") : A_AhkPath
+        try FileCreateShortcut(A_AhkPath, A_Desktop "\YT Nexus Hub.lnk", appDir, '"' celAhk '"', "YT Nexus Hub", ikona)
+        smDir := A_Programs "\YT Nexus Hub"
+        try DirCreate(smDir)
+        try FileCreateShortcut(A_AhkPath, smDir "\YT Nexus Hub.lnk", appDir, '"' celAhk '"', "YT Nexus Hub", ikona)
+        try DllCall("shell32\SHChangeNotify", "int", 0x08000000, "uint", 0, "ptr", 0, "ptr", 0)
+
+        Run('"' A_AhkPath '" "' celAhk '" /reload')
+        return true
+    } catch {
+        return false
+    }
 }
 
 CzyFolderInstalacjiNiebezpieczny(kat) {
@@ -11285,7 +11338,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.0.5 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.1.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista

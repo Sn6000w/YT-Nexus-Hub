@@ -4,6 +4,10 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.1.0 — 2026-12-30
+- **Przebudowany instalator bez wzorców wywołujących fałszywe alarmy antywirusów** — `Zainstaluj_YT_Nexus.bat` jest teraz lekkim launcherem (~1,8 KB): usunięto z niego `reg add`, `taskkill`, `attrib` oraz kompilowanie/przenoszenie niepodpisanego `.exe` z `%TEMP%` do `%LocalAppData%`.
+- **Natywna instalacja wewnątrz podpisanego AutoHotkey v2 (`/install`)** — aplikacja kopiuje się jako zwykły, widoczny plik `YT_Nexus_Hub.ahk` do `%LocalAppData%\YT Nexus Hub`, tworzy skróty wskazujące na oficjalny `AutoHotkey64.exe` (także gdy `.ahk` jest skojarzone z innym edytorem) i zamyka starszą instancję łagodnie przez IPC bez `taskkill`.
+
 ## v4.0.5 — 2026-12-29
 - **Poprawki po pełnym audycie kodu** — usunięto ryzyko podwójnego zwolnienia czcionki GDI+ przy zamykaniu aplikacji (gdy na systemie brakuje czcionki zastępczej), dodano ochronę przed bombami ZIP (limit `150 MB` po rozpakowaniu), rozszerzono walidację bezpiecznych ścieżek przy aktualizacji, dodano szybsze odrzucanie niepełnych numerów wersji oraz czytelny komunikat błędu przy wklejaniu i zapisywaniu nieprawidłowego klucza API w AI Studio.
 

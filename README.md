@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.0.5" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.1.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -60,13 +60,13 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 ---
 
-## Jak zainstalować? (3 kroki)
+## Jak zainstalować? (Zalecany sposób — bez plików `.bat` i bez niepodpisanego `.exe`)
 
-1. Pobierz najnowszy plik ZIP ze strony **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)**.
-2. Rozpakuj archiwum do dowolnego folderu.
-3. Uruchom **`Zainstaluj_YT_Nexus.bat`** — gotowe! Aplikacja zainstaluje się w `%LocalAppData%\YT Nexus Hub`, utworzy skróty na Pulpicie i w Menu Start oraz uruchomi się automatycznie.
+1. Zainstaluj bezpłatny, oficjalnie podpisany cyfrowo **[AutoHotkey v2](https://www.autohotkey.com/)**.
+2. Pobierz najnowszy plik ZIP ze strony **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** i rozpakuj archiwum.
+3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.1.0.ahk`** (albo uruchom uproszczony `Zainstaluj_YT_Nexus.bat`, który uruchomi ten sam skrypt z parametrem `/install`).
 
-> **Wymagania:** Windows 10 lub Windows 11. Dla pełnej kompilacji do `.exe` (lub uruchomienia ze źródła) zalecany jest bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**.
+> **Wymagania:** Windows 10 lub Windows 11 + bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**. Dzięki uruchamianiu bezpośrednio w podpisanym cyfrowo środowisku `AutoHotkey64.exe` nie powstaje w `%TEMP%` żaden niepodpisany plik `.exe`, co znacząco ogranicza fałszywe alarmy antywirusów (np. Bitdefender, Malwarebytes).
 
 ---
 
@@ -96,7 +96,9 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 <br/>
 
-Projekt jest **w 100% otwarty** — cały kod źródłowy aplikacji leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego podpisu cyfrowego i wykorzystuje skrypty wsadowe oraz skróty klawiszowe, niektóre skanery heurystyczne (np. Bitdefender) potrafią zgłosić **fałszywy alarm**.
+Projekt jest **w 100% otwarty** — cały kod źródłowy aplikacji leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing) i legalnie korzysta ze skrótów klawiszowych (`InstallKeybdHook`), niektóre skanery heurystyczne (np. Bitdefender, Malwarebytes) potrafią zgłosić **fałszywy alarm**.
+
+W wersji **v4.1.0** usunęliśmy z `Zainstaluj_YT_Nexus.bat` wszystkie operacje wywołujące alerty heurystyczne (brak `reg add`, `taskkill`, `attrib` oraz kompilowania `.exe` w `%TEMP%` i przenoszenia go do `%LocalAppData%`). Najpewniejszym sposobem jest instalacja przez oficjalnie podpisany **`AutoHotkey64.exe`** (bezpośrednie uruchomienie pliku `.ahk` lub przez nowy lekki `Zainstaluj_YT_Nexus.bat`). Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do producenta antywirusa (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
 
 W aplikacji zastosowano również zabezpieczenia danych i połączeń: szyfrowanie opcjonalnego klucza Gemini API przez Windows DPAPI, maskowanie pola wpisywania i logów, wymuszenie `HTTPS` / `TLS 1.2+`, listę dozwolonych adresów aktualizacji, ochronę przed ZIP-Slip oraz limity rozmiaru pobieranych plików.
 
