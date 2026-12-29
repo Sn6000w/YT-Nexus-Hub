@@ -4,6 +4,9 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.0.0 — 2026-12-29
+- **Przejście na numerację v4.0.0** — ujednolicono nazwy wszystkich plików i wydania (`v3.9.5 → v4.0.0`, dalej `v4.0.5...`) przy zachowaniu wszystkich dotychczasowych zabezpieczeń (DPAPI, `x-goog-api-key`, TLS 1.2+, ochrona `ZIP-Slip`, maskowanie logów) oraz czystego układu repozytorium.
+
 ## v3.10.5 — 2026-12-29
 - **Czystsze wydania i opis projektu** — z repozytorium usunięto zbędne pliki automatyzacji; na GitHubie zostały wyłącznie pliki potrzebne użytkownikom, a gotowa paczka w zakładce **Releases** zawsze zawiera płaski zestaw 6 plików do rozpakowania.
 

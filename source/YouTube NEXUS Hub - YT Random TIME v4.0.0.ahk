@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 3.10.5.0
-;@Ahk2Exe-SetProductVersion 3.10.5.0
+;@Ahk2Exe-SetVersion 4.0.0.0
+;@Ahk2Exe-SetProductVersion 4.0.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "3.10.5"
+APP_VERSION := "4.0.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 
 ; ============================================================
@@ -11267,7 +11267,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v3.10.5 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.0.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista

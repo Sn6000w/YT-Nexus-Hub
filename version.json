@@ -1,7 +1,7 @@
 {
-  "version": "3.10.5",
-  "tag": "v3.10.5",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.3.10.5.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v3.10.5.ahk",
-  "changelog": "Wydanie v3.10.5: czystsze repozytorium i wydania — na GitHubie pozostaly wylacznie pliki potrzebne uzytkownikom, a gotowa paczka w zakladce Releases zawiera plaski zestaw 6 plikow do rozpakowania."
+  "version": "4.0.0",
+  "tag": "v4.0.0",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.0.0.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.0.0.ahk",
+  "changelog": "Wydanie v4.0.0: przejscie na numeracje v4.0.0 (po v3.9.5), ujednolicone nazwy wszystkich plikow i czyste repozytorium ze wszystkimi zabezpieczeniami (DPAPI, TLS 1.2+, HTTPS, ochrona ZIP-Slip)."
 }
