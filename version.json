@@ -1,7 +1,7 @@
 {
-  "version": "4.3.0",
-  "tag": "v4.3.0",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.3.0.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.3.0.ahk",
-  "changelog": "Wydanie v4.3.0: pelny audyt linijka po linijce (14 427 linii AHK + .iss + 4x .bat) — blokada SSRF w skanerze stron, czyszczenie klucza API z ukrytego pola, ochrona DPAPI w rejestrze, limit 12 akcji LLM, odporny na rollover helper UplyneloMs, bezpieczny schowek, oslony GDI+ oraz poprawki .iss i Odinstaluj_YT_Nexus.bat."
+  "version": "4.3.5",
+  "tag": "v4.3.5",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.3.5.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.3.5.ahk",
+  "changelog": "Wydanie v4.3.5: prostszy asystent dla uzytkownikow (Asystent, Diagnoza, Zglos blad / pomysl — bez narzedzi deweloperskich) oraz jawne, reczne zglaszanie bledow i pomyslow przez GitHub Issues z opcjonalnymi zanonimizowanymi logami i bez zbierania adresu IP."
 }

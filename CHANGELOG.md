@@ -4,6 +4,13 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.3.5 — 2026-12-30
+- **Przejrzystszy asystent AI dla użytkowników:**
+  - Usunięto z publicznej wersji narzędzia typowo deweloperskie (zakładki *„Kod AHK v2”*, *„Super Prompt”*, *„Cała apka”* oraz podgląd i przeszukiwanie kodu źródłowego).
+  - Zostawiono **3 czytelne zakładki:** *Asystent* (sterowanie ustawieniami po polsku, kalkulator, skan kart, opcjonalny czat Gemini/Ollama), *Diagnoza* (sprawdzenie stanu aplikacji i przycisk *Auto-Naprawa*) oraz *Zgłoś błąd / pomysł*.
+- **Jawne zgłaszanie błędów i pomysłów (GitHub Issues, zero IP):**
+  - Nowa zakładka *„Zgłoś błąd / pomysł”* pozwala wybrać typ (*Błąd* / *Pomysł* / *Pytanie*), opcjonalnie dołączyć oczyszczone logi konsoli (domyślnie **WYŁĄCZONE**, z automatycznym ukryciem nazwy użytkownika Windows, ścieżek profilowych i ewentualnych kluczy API), podejrzeć dokładną treść i ręcznie otworzyć wstępnie wypełniony formularz w przeglądarce (`GitHub Issues`). Aplikacja niczego nie wysyła w tle i nie zbiera adresu IP.
+
 ## v4.3.0 — 2026-12-30
 - **Pełny audyt kodu źródłowego linijka po linijce (14 427 linii AHK + `.iss` + 4× `.bat`):**
   - **Bezpieczeństwo i ochrona sekretów:** blokada SSRF dla adresów lokalnych/prywatnych (`localhost`, `127.*`, `10.*`, `192.168.*`, `172.16–31.*`, `169.254.*`, `0.*`, `[::1]`, `fe80:`, `fc/fd`, `*.local`, `*.internal`) w `CzyDozwolonyUrlSieciowy("site")`, czyszczenie jawnego klucza API z ukrytego pola `aiPoleKlucz` przy zamykaniu modala i aplikacji, ochrona istniejącego wpisu `GeminiApiKey` w rejestrze przy chwilowym błędzie `SzyfrujDPAPI()` oraz limit `12` akcji na jedną odpowiedź LLM w `WykonajTagiAkcjiAI()`.

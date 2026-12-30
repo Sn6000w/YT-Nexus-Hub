@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.3.0.0
-;@Ahk2Exe-SetProductVersion 4.3.0.0
+;@Ahk2Exe-SetVersion 4.3.5.0
+;@Ahk2Exe-SetProductVersion 4.3.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.3.0"
+APP_VERSION := "4.3.5"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
 hMsimgLib := 0
@@ -441,11 +441,13 @@ aiPoleKlucz := 0
 aiKluczStatus := ""
 ostatniAiFontPt := 9.5
 przeciaganyAiScroll := "" ; "", "in", "out"
-aiTryb := "chat" ; "chat", "code", "diag", "prompt", "handoff"
+aiTryb := "chat" ; "chat", "diag", "report"
+aiReportTyp := "bug" ; "bug", "idea", "question"
+aiReportLogs := false ; Jawna zgoda użytkownika (domyślnie wyłączone, 0 zbierania IP)
 aiCopyFlash := 0.0
 aiGenFlash := 0.0
-aiStatusInfo := "Wpisz polecenie, pytanie lub kod — AI działa na żywo w aplikacji"
-aiAnalizaInfo := "Silnik gotowy — wykonuje polecenia, skanuje PC/kod i generuje kod AHK v2"
+aiStatusInfo := "Asystent gotowy — zapytaj, zdiagnozuj problem lub zgłoś błąd / pomysł"
+aiAnalizaInfo := "Tryb pomocniczy — zero zbierania danych w tle"
 aiZdrowieInfo := "System: OK"
 aiZdrowieOk := true
 aiPromptStats := ""
@@ -607,6 +609,7 @@ poleLink.OnEvent("Focus", (*) => (nagrywanieSkrotu != "" ? AnulujNagrywanieSkrot
 okno.SetFont("s9.5 Norm", "Segoe UI")
 aiPoleWejscie := okno.Add("Edit", "x0 y0 w100 h40 Hidden -E0x200 +Multi +WantReturn -VScroll -HScroll +0x0040 Background0B112B cF8FAFC", "")
 aiPoleWejscie.OnEvent("Focus", (*) => (nagrywanieSkrotu != "" ? AnulujNagrywanieSkrotu() : 0))
+aiPoleWejscie.OnEvent("Change", OnZmianaPolaAiReport)
 
 okno.SetFont("s9.0 Norm", "Consolas")
 aiPoleWynik := okno.Add("Edit", "x0 y0 w100 h100 Hidden -E0x200 +Multi +ReadOnly -VScroll -HScroll +0x0040 Background060716 cE2E8F0", "")
@@ -10900,6 +10903,7 @@ PosprzatajGrafike(*) {
     SetTimer(ZakonczFazeSprawdzaniaUpdate, 0)
     SetTimer(UruchomOczekujacaAktualizacje, 0)
     SetTimer(PrzetworzZmianeLinku, 0)
+    SetTimer(OdswiezPodgladZgloszeniaAI, 0)
     SetTimer(PokazOknoPlynnie, 0)
     SetTimer(SprawdzAktualizacje, 0)
     SetTimer(SprawdzFolderAktualizacji, 0)
@@ -11516,7 +11520,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.3.0 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.3.5
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -12045,7 +12049,7 @@ KonfigurujKluczGeminiGUI() {
         OdtworzDzwiekUI("update")
         LogujZdarzenie("OK", "YT Nexus AI: aktywowano klucz Gemini API ze schowka (" optGeminiModel ")")
         PokazHUD("Aktywowano klucz Gemini API ze schowka!", PobierzPaleteMotywu().autoAccent)
-        UstawWynikAI("Aktywowano klucz Gemini API ze schowka!`nAktywny model: " optGeminiModel "`n`nWpisz dowolne pytanie, prośbę o kod AHK v2 lub polecenie i naciśnij Enter — AI odpowiada na żywo i potrafi sterować aplikacją.",
+        UstawWynikAI("Aktywowano klucz Gemini API ze schowka!`nAktywny model: " optGeminiModel "`n`nWpisz dowolne pytanie lub polecenie i naciśnij Enter — asystent odpowiada na żywo i potrafi sterować aplikacją.",
             "Gemini API aktywne (" optGeminiModel ")", "Cloud AI gotowe — naciśnij Enter, aby wysłać")
         return
     }
@@ -12112,7 +12116,7 @@ ZapiszModalKluczAI() {
         LogujZdarzenie("ACT", "YT Nexus AI: usunięto klucz API (tryb Lokalny Offline)")
         PokazHUD("Tryb AI: Lokalny Offline", 0xFF94A3B8)
         ZamknijModalKluczAI()
-        UstawWynikAI("Przełączono na wbudowany silnik Lokalny Offline (sterowanie po polsku, skaner kart UIA, profile, kalkulator, kod AHK v2).",
+        UstawWynikAI("Przełączono na wbudowany tryb lokalny (sterowanie aplikacją po polsku, skaner kart, profile i kalkulator).",
             "Tryb Lokalny Offline", "Wpisz polecenie i naciśnij Enter")
         return
     }
@@ -12337,20 +12341,17 @@ ZbudujKontekstSystemowyGemini(tryb, zapytanie) {
     global optAudioFade, optDzwiekiUI, bazaLista, logLista
 
     skan := SkanujSrodowiskoNaZywoAI(true)
-    kodFrag := PrzeszukajKodZrodlowyAI(zapytanie, 4)
 
-    sys := "Jesteś wbudowanym asystentem AI w aplikacji YouTube NEXUS Hub v" APP_VERSION " (AutoHotkey v2 + GDI+).`n"
-    sys .= "Odpowiadaj po polsku, konkretnie, bez emotikon (GDI+/Consolas — używaj wyłącznie zwykłego tekstu i znaków ASCII/UTF-8 BMP).`n"
-    sys .= "MOŻESZ STEROWAĆ APLIKACJĄ NA ŻYWO! Aby wykonać akcję, dopisz na końcu odpowiedzi tag:`n"
+    sys := "Jesteś pomocnym asystentem użytkownika w aplikacji YouTube NEXUS Hub v" APP_VERSION " dla Windows.`n"
+    sys .= "Odpowiadaj po polsku, prostym językiem i bez emotikon (używaj zwykłego tekstu). Nie ujawniaj wewnętrznej architektury ani kodu źródłowego.`n"
+    sys .= "MOŻESZ POMAGAĆ W USTAWIENIACH APLIKACJI! Aby wykonać akcję, dopisz na końcu odpowiedzi tag:`n"
     sys .= "[[ACTION:Y=on|off]], [[ACTION:R=on|off]], [[ACTION:L=on|off]], [[ACTION:VOL=5..100|off]], [[ACTION:SITE=YouTube|Netflix|HBO Max|Disney+|Prime Video|Quizlet|Wordwall|LearningApps]], "
     sys .= "[[ACTION:BROWSER=auto|opera|chrome|edge|brave|firefox]], [[ACTION:THEME=aurora|emerald|crimson|arctic|custom|random]], [[ACTION:ALPHA=0..55]], "
     sys .= "[[ACTION:HEX=#RRGGBB,#RRGGBB]], [[ACTION:FULLSCREEN=on|off]], [[ACTION:HUD=on|off]], [[ACTION:SOUNDS=on|off]], [[ACTION:FADE=on|off]], "
     sys .= "[[ACTION:AUTOSTART=on|off]], [[ACTION:REMEMBER=on|off]], [[ACTION:HIDEONJUMP=on|off]], [[ACTION:PAUSAUDIO=on|off]], "
     sys .= "[[ACTION:RANGE=min,max]], [[ACTION:INTRO=sek]], [[ACTION:OUTRO=sek]], [[ACTION:PROFILE=filmowy|nauki|nocny|stealth|domyslny]], [[ACTION:UPDMODE=github|zip]], [[ACTION:AUTOFIX=1]], [[ACTION:CHECKUPDATE=1]], [[ACTION:CLEARLOG=1]], [[ACTION:RESETLAYOUT=1]].`n"
-    if (tryb = "code")
-        sys .= "TRYB KOD AHK v2: Generuj gotowy, bezbłędny kod AutoHotkey v2 (0 słów zastrzeżonych jako zmiennych, jawne global, klamry {} przy try/else, bez spacji przed średnikiem w stringach).`n"
-    else if (tryb = "diag")
-        sys .= "TRYB DIAGNOZA: Przeanalizuj telemetrię, logi ERR/WARN i otwarte karty. Podaj przyczyny i konkretne kroki.`n"
+    if (tryb = "diag")
+        sys .= "TRYB DIAGNOZA: Przeanalizuj stan aplikacji, ostatnie błędy/ostrzeżenia i otwarte karty. Wyjaśnij przyczynę prostym językiem i podaj proste kroki naprawy (lub zaproponuj zakładkę Zgłoś błąd / pomysł).`n"
 
     sys .= "`nSTAN APLIKACJI:`n"
     sys .= "Y=" (aktywnyY ? "ON" : "OFF") " [" FormatujSkrot(skrotY) "], R=" (aktywnyR ? "ON" : "OFF") " [" FormatujSkrot(skrotR) "] (" optZakresMin "-" optZakresMax "%, intro " optPominIntro "s, outro " optPominOutro "s), L=" (aktywnyL ? "ON" : "OFF") " [" FormatujSkrot(skrotL) "]`n"
@@ -12366,8 +12367,6 @@ ZbudujKontekstSystemowyGemini(tryb, zapytanie) {
             sys .= "[" it.czas "] [" it.typ "] " it.tekst "`n"
         }
     }
-    if (kodFrag != "")
-        sys .= "`nPOWIĄZANE FUNKCJE W KODZIE:`n" kodFrag "`n"
     return sys
 }
 
@@ -13246,132 +13245,6 @@ ObliczWyrazenieMatematyczneAI(tekst) {
     return t " = " wynStr
 }
 
-PobierzSciezkeKoduZrodlowegoAI() {
-    if !A_IsCompiled && FileExist(A_ScriptFullPath)
-        return A_ScriptFullPath
-    for kand in [A_ScriptDir "\YT_Nexus_Hub.ahk", EnvGet("LOCALAPPDATA") "\YT Nexus Hub\YT_Nexus_Hub.ahk", A_ScriptDir "\.nexus_core.ahk", EnvGet("LOCALAPPDATA") "\YT Nexus Hub\.nexus_core.ahk"] {
-        if FileExist(kand)
-            return kand
-    }
-    return ""
-}
-
-PrzeszukajKodZrodlowyAI(zapytanie, maxWynikow := 5, zwrocCialo := false) {
-    sc := PobierzSciezkeKoduZrodlowegoAI()
-    if (sc = "")
-        return ""
-    try {
-        if (FileGetSize(sc) > 5242880)
-            return ""
-        tresc := FileRead(sc, "UTF-8")
-    }
-    catch
-        return ""
-
-    low := StrLower(zapytanie)
-    slowa := []
-    pos := 1
-    while RegExMatch(low, "[a-ząćęłńóśźż0-9_]{3,}", &ms, pos) {
-        slowa.Push(ms[0])
-        pos := ms.Pos + ms.Len
-    }
-    static synonimy := Map(
-        "skrót", "skrot|hotkey|wykonajprzelacznik|uruchomskrypt",
-        "skrot", "skrot|hotkey|wykonajprzelacznik|uruchomskrypt",
-        "karta", "uia|karte|przelacz|znajdz",
-        "przeglądark", "przegladark|opera|chrome|uia",
-        "przegladark", "przegladark|opera|chrome|uia",
-        "dźwięk", "dzwiek|waveout|chime|audio",
-        "dzwiek", "dzwiek|waveout|chime|audio",
-        "głośnoś", "glosnosc|fade|suwak",
-        "glosnos", "glosnosc|fade|suwak",
-        "motyw", "palet|motyw|kreator|kolor",
-        "przezrocz", "przezr|alfa|layered",
-        "suwak", "suwak|slider|zakres",
-        "aktualiz", "aktualiz|update|semver|paczki",
-        "okno", "okno|pokazokno|minimaliz|maksymaliz|placement",
-        "split", "splitter|obliczuklad",
-        "fps", "animtick|renderui|bgdc|bufor",
-        "hud", "hud|renderhud|pokazhud",
-        "ai", "modalai|gemini|zapytanieai|nlu"
-    )
-    rozszerzone := []
-    for sw in slowa {
-        rozszerzone.Push(sw)
-        for pref, syn in synonimy {
-            if InStr(sw, pref) {
-                for cz in StrSplit(syn, "|")
-                    rozszerzone.Push(cz)
-            }
-        }
-    }
-    if (rozszerzone.Length = 0)
-        return ""
-
-    linie := StrSplit(StrReplace(tresc, "`r`n", "`n"), "`n")
-    kandydaci := []
-    for nr, lin in linie {
-        if RegExMatch(lin, "^([A-Za-z_]\w*)\(([^)]*)\)\s*\{", &mf) {
-            fNaz := StrLower(mf[1])
-            pkt := 0
-            for kw in rozszerzone {
-                if InStr(fNaz, kw)
-                    pkt += 3
-            }
-            if (pkt > 0) {
-                podglad := ""
-                Loop 3 {
-                    if (nr + A_Index <= linie.Length) {
-                        lBody := Trim(linie[nr + A_Index])
-                        if (lBody != "" && SubStr(lBody, 1, 6) != "global")
-                            podglad .= (podglad != "" ? " | " : "") . SubStr(lBody, 1, 64)
-                    }
-                }
-                kandydaci.Push({ pkt: pkt, nr: nr, sig: mf[1] "(" mf[2] ")", podglad: podglad })
-            }
-        }
-    }
-    if (kandydaci.Length = 0)
-        return ""
-
-    Loop kandydaci.Length {
-        i := A_Index
-        Loop (kandydaci.Length - i) {
-            j := i + A_Index
-            if (kandydaci[j].pkt > kandydaci[i].pkt) {
-                tmp := kandydaci[i]
-                kandydaci[i] := kandydaci[j]
-                kandydaci[j] := tmp
-            }
-        }
-    }
-
-    if zwrocCialo {
-        top := kandydaci[1]
-        outC := "Funkcja " top.sig " (od linii " top.nr "):`n"
-        d := 0
-        maxL := Min(linie.Length, top.nr + 28)
-        idxL := top.nr
-        while (idxL <= maxL) {
-            lnTxt := linie[idxL]
-            outC .= Format("{:5}: ", idxL) lnTxt "`n"
-            d += StrLen(lnTxt) - StrLen(StrReplace(lnTxt, "{")) - (StrLen(lnTxt) - StrLen(StrReplace(lnTxt, "}")))
-            if (idxL > top.nr && d <= 0)
-                break
-            idxL += 1
-        }
-        return outC
-    }
-
-    out := ""
-    lim := Min(maxWynikow, kandydaci.Length)
-    Loop lim {
-        k := kandydaci[A_Index]
-        out .= "  • L" k.nr ": " k.sig (k.podglad != "" ? ("  ->  " k.podglad) : "") "`n"
-    }
-    return out
-}
-
 WykonajAutoNapraweAI() {
     global aktywnyY, aktywnyR, aktywnyL, skrotY, skrotR, skrotL
     global stanYT, r_wTrakcie, folderAktualizacji, optDzwiekiUI, audioVoices
@@ -13426,130 +13299,159 @@ WykonajAutoNapraweAI() {
 }
 
 ; ============================================================
-; GENERATOR PRAWDZIWEGO KODU AHK v2 (OFFLINE CODE SYNTHESIZER)
+; JAWNE ZGŁASZANIE BŁĘDÓW / POMYSŁÓW (GITHUB ISSUES, ZERO IP)
 ; ============================================================
-AudytujKodAhkLokalnieAI(kodTekst) {
-    uwagi := []
-    linie := StrSplit(StrReplace(kodTekst, "`r`n", "`n"), "`n")
-    static zastrz := Map("try", 1, "if", 1, "else", 1, "in", 1, "is", 1, "as", 1, "and", 1, "or", 1, "not", 1, "default", 1, "class", 1, "return", 1, "loop", 1, "while", 1)
-    otw := 0, zam := 0
-    for nr, lin in linie {
-        bezKom := RegExReplace(lin, "(^|\s);.*$")
-        if RegExMatch(bezKom, "^\s*([A-Za-z_]\w*)\s*:=", &mv) {
-            if zastrz.Has(StrLower(mv[1]))
-                uwagi.Push("L" nr ": Słowo zastrzeżone AHK v2 użyte jako zmienna: '" mv[1] "'")
+AnonimizujSciezkeDoZgloszenia(tekst) {
+    s := SanityzujLog(tekst)
+    for par in [
+        [EnvGet("LOCALAPPDATA"), "%LOCALAPPDATA%"],
+        [EnvGet("APPDATA"), "%APPDATA%"],
+        [EnvGet("USERPROFILE"), "%USERPROFILE%"]
+    ] {
+        if (par[1] != "")
+            s := RegExReplace(s, "i)" RegExReplace(par[1], "([\\^$.|?*+()\[\]{}])", "\$1"), par[2])
+    }
+    s := RegExReplace(s, "i)([A-Za-z]:\\Users\\)[^\\/\s]+", "$1<uzytkownik>")
+    return s
+}
+
+KodujUrlRFC3986(tekst) {
+    s := String(tekst)
+    if (s = "")
+        return ""
+    cb := StrPut(s, "UTF-8") - 1
+    if (cb <= 0)
+        return ""
+    buf := Buffer(cb, 0)
+    StrPut(s, buf, cb, "UTF-8")
+    out := ""
+    Loop cb {
+        b := NumGet(buf, A_Index - 1, "uchar")
+        if ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b = 45 || b = 95 || b = 46 || b = 126)
+            out .= Chr(b)
+        else
+            out .= Format("%{:02X}", b)
+    }
+    return out
+}
+
+OnZmianaPolaAiReport(*) {
+    global modalTryb, aiTryb
+    if (modalTryb = "ai" && aiTryb = "report")
+        SetTimer(OdswiezPodgladZgloszeniaAI, -220)
+}
+
+OdswiezPodgladZgloszeniaAI() {
+    global modalTryb, aiTryb, aiPoleWejscie, aiReportTyp, aiReportLogs
+    if (modalTryb != "ai" || aiTryb != "report")
+        return
+    opis := aiPoleWejscie ? Trim(aiPoleWejscie.Value) : ""
+    rep := ZbudujZgloszenieGitHub(opis, aiReportTyp, aiReportLogs)
+    typOpis := (aiReportTyp = "idea") ? "Pomysł" : ((aiReportTyp = "question") ? "Pytanie" : "Błąd")
+    logInfo := aiReportLogs ? "z oczyszczonymi logami" : "bez logów"
+    UstawWynikAI(rep.body "`n`n---`nTytuł zgłoszenia: " rep.title,
+        "Podgląd zgłoszenia (" typOpis ", " logInfo ") — sam klikasz Submit na GitHubie",
+        "Zero zbierania IP • jawny formularz GitHub Issues", false)
+}
+
+ZbudujZgloszenieGitHub(opis, typ := "bug", dolaczLogi := false) {
+    global APP_VERSION, GITHUB_REPO, scale, optMotyw, optCelStrona, optPrzegladarka
+    global aktywnyY, aktywnyR, aktywnyL, optGlosnosc20, optGlosnoscPoziom, logLista
+
+    etyk := "bug"
+    pref := "[Błąd] "
+    if (typ = "idea") {
+        etyk := "enhancement"
+        pref := "[Pomysł] "
+    } else if (typ = "question") {
+        etyk := "question"
+        pref := "[Pytanie] "
+    }
+
+    czystyOpis := Trim(AnonimizujSciezkeDoZgloszenia(opis))
+    jednaLinia := Trim(RegExReplace(czystyOpis, "\s+", " "))
+    tytulBody := (jednaLinia != "") ? SubStr(jednaLinia, 1, 64) : ((typ = "idea") ? "Propozycja nowej funkcji" : ((typ = "question") ? "Pytanie dotyczące aplikacji" : "Opis problemu z aplikacją"))
+    tytul := pref . tytulBody
+
+    body := "### Opis`n"
+    body .= (czystyOpis != "" ? czystyOpis : "(Wpisz tutaj, co nie działa lub co chciałbyś zmienić)") "`n`n"
+    body .= "### Środowisko (bez danych osobowych i bez IP)`n"
+    body .= "- Wersja: ``v" APP_VERSION "```n"
+    body .= "- System: Windows " A_OSVersion " (skalowanie " Round(scale * 100) "%)`n"
+    body .= "- Cel / Przeglądarka: " optCelStrona " / " NazwaPrzegladarki(optPrzegladarka) "`n"
+    body .= "- Skróty aktywne: Y=" (aktywnyY ? "ON" : "OFF") ", R=" (aktywnyR ? "ON" : "OFF") ", L=" (aktywnyL ? "ON" : "OFF") "`n"
+    body .= "- Motyw / Głośność: " optMotyw " / " (optGlosnosc20 ? (optGlosnoscPoziom "%") : "OFF") "`n"
+
+    if dolaczLogi {
+        body .= "`n### Logi konsoli (oczyszczone z sekretów i ścieżek użytkownika)`n"
+        body .= "``````text`n"
+        if (logLista.Length = 0) {
+            body .= "(brak wpisów w konsoli)`n"
+        } else {
+            st := Max(1, logLista.Length - 14)
+            Loop (logLista.Length - st + 1) {
+                it := logLista[st + A_Index - 1]
+                body .= "[" it.czas "] [" it.typ "] " AnonimizujSciezkeDoZgloszenia(it.tekst) "`n"
+            }
         }
-        if RegExMatch(bezKom, '"[^"]*\s;[^"]*"')
-            uwagi.Push("L" nr ": Nieescapowana spacja+średnik w stringu — użyj backtick przed średnikiem")
-        otw += StrLen(bezKom) - StrLen(StrReplace(bezKom, "{"))
-        zam += StrLen(bezKom) - StrLen(StrReplace(bezKom, "}"))
+        body .= "```````n"
     }
-    if (otw != zam)
-        uwagi.Push("Niezbalansowane klamry: otwierających={ " otw " }, zamykających={ " zam " }")
 
-    out := "AUDYT KODU AHK v2 (OFFLINE) — " linie.Length " linii`n`n"
-    if (uwagi.Length = 0) {
-        out .= "  + 0 błędów składni AHK v2! Kod przechodzi kontrolę zastrzeżonych nazw, średników i klamer.`n"
-    } else {
-        out .= "Znalezione uwagi (" uwagi.Length "):`n"
-        for uw in uwagi
-            out .= "  ! " uw "`n"
+    body .= "`n---`n*Zgłoszenie utworzone lokalnie i wysłane ręcznie przez użytkownika. Aplikacja nie zbiera adresu IP ani danych w tle.*"
+
+    baseUrl := "https://github.com/" GITHUB_REPO "/issues/new?labels=" KodujUrlRFC3986(etyk) "&title=" KodujUrlRFC3986(tytul)
+    fullUrl := baseUrl "&body=" KodujUrlRFC3986(body)
+    skrocono := false
+    if (StrLen(fullUrl) > 7000) {
+        skrocono := true
+        krotkieBody := "### Opis`n" (czystyOpis != "" ? SubStr(czystyOpis, 1, 800) : "(Wklej pełną treść ze schowka: Ctrl+V)") "`n`n*(Pełne zgłoszenie zostało skopiowane do schowka — naciśnij Ctrl+V, aby je wkleić.)*"
+        fullUrl := baseUrl "&body=" KodujUrlRFC3986(krotkieBody)
     }
-    return out
+    return { title: tytul, body: body, labels: etyk, url: fullUrl, skrocono: skrocono }
 }
 
-GenerujKodAhkLokalnieAI(zapytanie) {
-    low := StrLower(Trim(zapytanie))
-    if (InStr(zapytanie, ":=") || InStr(zapytanie, "{") || RegExMatch(low, "i)^(?:audytuj|sprawdź\s+kod|sprawdz\s+kod)"))
-        return AudytujKodAhkLokalnieAI(zapytanie)
-    kodZnaleziony := PrzeszukajKodZrodlowyAI(zapytanie, 4)
-
-    out := "GENERATOR KODU AHK v2 — YT NEXUS AI`n`n"
-    if (kodZnaleziony != "")
-        out .= "Powiązane miejsca w aktualnym skrypcie:`n" kodZnaleziony "`n"
-
-    if RegExMatch(low, "i)(pokaż\s+kod|pokaz\s+kod|wyświetl\s+kod|wyswietl\s+kod|gdzie\s+jest)") {
-        cialo := PrzeszukajKodZrodlowyAI(zapytanie, 1, true)
-        if (cialo != "")
-            return out . cialo
+OtworzZgloszenieGitHub() {
+    global aiPoleWejscie, aiReportTyp, aiReportLogs, aiCopyFlash
+    opis := aiPoleWejscie ? Trim(aiPoleWejscie.Value) : ""
+    if (opis = "") {
+        OdtworzDzwiekUI("warn")
+        OdswiezPodgladZgloszeniaAI()
+        PokazHUD("Opisz najpierw błąd lub pomysł w górnym polu", 0xFFFBBF24)
+        if aiPoleWejscie
+            try aiPoleWejscie.Focus()
+        return
     }
-
-    if RegExMatch(low, "i)(skrót|skrot|hotkey|klawisz|kombinacj)") {
-        out .= "; Gotowy szablon nowego globalnego skrótu AHK v2 (odporny na AltGr / polskie znaki)`n"
-        out .= 'nowySkrot := "^!m" `; Ctrl + Lewy Alt + M' "`n"
-        out .= 'Hotkey(BudujWzorzecHotkey(nowySkrot), WykonajNowaAkcje, "On")' "`n`n"
-        out .= "WykonajNowaAkcje(*) {`n"
-        out .= '    global optHud' "`n"
-        out .= '    static wTrakcie := false' "`n"
-        out .= '    if wTrakcie' "`n"
-        out .= '        return' "`n"
-        out .= '    wTrakcie := true' "`n"
-        out .= '    try {' "`n"
-        out .= '        CzekajNaZwolnienieSkrotu("^!m")' "`n"
-        out .= '        `; TODO: Twoja akcja tutaj (np. przełączenie okna / wysłanie klawisza)' "`n"
-        out .= '        LogujZdarzenie("KEY", "Uruchomiono własny skrót Ctrl+Alt+M")' "`n"
-        out .= '        PokazHUD("Wykonano własną akcję!", PobierzPaleteMotywu().accent2)' "`n"
-        out .= '    } finally {' "`n"
-        out .= '        wTrakcie := false' "`n"
-        out .= '    }' "`n"
-        out .= "}`n"
-    } else if RegExMatch(low, "i)(strona|preset|kafelek\s+stron|spotify|twitch|tiktok|kick|cda|vimeo|strony)") {
-        nazwaS := "Twitch"
-        if RegExMatch(zapytanie, "i)\b(twitch|kick|tiktok|vimeo|cda|canva|figma|github|spotify|notion|librus|chatgpt)\b", &mS)
-            nazwaS := mS[1]
-        kluczS := StrLower(RegExReplace(nazwaS, "\s+"))
-        out .= "; Dodanie nowej strony '" nazwaS "' do YT Nexus Hub (3 miejsca):`n`n"
-        out .= "; 1) W PobierzDomyslnePresetyStron():`n"
-        out .= '{ nazwa: "' nazwaS '", cel: "' nazwaS '", c1: 0xFF9146FF, c2: 0xFF6441A5 }' "`n`n"
-        out .= "; 2) W ZbudujUrlDoSkanowania(cel):`n"
-        out .= 'if (klucz = "' kluczS '")' "`n"
-        out .= '    return "https://www.' kluczS '.com"' "`n`n"
-        out .= "; 3) W CzyTytulDocelowejStrony(tytul):`n"
-        out .= 'if (klucz = "' kluczS '")' "`n"
-        out .= '    return InStr(bezPrzegl, "' nazwaS '") > 0' "`n"
-    } else if RegExMatch(low, "i)(opcj|przełącznik|przelacznik|suwak|rejestr|ustawien|toggle)") {
-        out .= "; Dodanie nowej trwałej opcji (Rejestr + Przełącznik UI + Dźwięk + HUD):`n`n"
-        out .= "; 1) Deklaracja globalna (PRZED WczytajUstawienia()):`n"
-        out .= "optMojaOpcja := true`n`n"
-        out .= "; 2) W WczytajUstawienia() i ZapiszUstawienia():`n"
-        out .= 'try optMojaOpcja := (Integer(RegRead(regUstawienia, "MojaOpcja")) = 1)' "`n"
-        out .= 'RegWrite(optMojaOpcja ? 1 : 0, "REG_DWORD", regUstawienia, "MojaOpcja")' "`n`n"
-        out .= "; 3) W PrzelaczOpcje(ktora):`n"
-        out .= '} else if (ktora = "mojaOpcja") {' "`n"
-        out .= '    optMojaOpcja := !optMojaOpcja' "`n"
-        out .= '    opis := "Moja nowa opcja"' "`n"
-        out .= '    stan := optMojaOpcja' "`n"
-        out .= '    PokazHUD("Moja opcja: " (stan ? "ON" : "OFF"), stan ? PobierzPaleteMotywu().accent1 : 0xFF94A3B8)' "`n"
-    } else if RegExMatch(low, "i)(dźwięk|dzwiek|chime|audio|brzmien|waveout)") {
-        out .= "; Własny studyjny dźwięk UI (44.1 kHz Stereo PCM w pamięci RAM):`n"
-        out .= '; Wklej do switch nazwa w ZbudujPojedynczyDzwiekUI(nazwa):' "`n"
-        out .= 'case "customChime":' "`n"
-        out .= '    dzwiekiWav["customChime"] := ZbudujMajestatycznyChime([' "`n"
-        out .= '        { f: 587.33, del: 0,  w: 0.68, dec: 7.2, sh: 0.18, sub: 0.22, pan: -0.25 },' "`n"
-        out .= '        { f: 880.00, del: 24, w: 0.56, dec: 7.8, sh: 0.16, sub: 0.12, pan:  0.25 },' "`n"
-        out .= '        { f: 1174.66,del: 48, w: 0.40, dec: 8.6, sh: 0.14, sub: 0.05, pan:  0.00 }' "`n"
-        out .= '    ], 380, 0.36, 4.0)' "`n"
-        out .= '; Wywołanie: OdtworzDzwiekUI("customChime")' "`n"
-    } else {
-        out .= "; Gotowy komponent GDI+ Bento (pigułka + hover + hitbox, 120-144 FPS):`n`n"
-        out .= "; 1) W RenderUI():`n"
-        out .= 'hMojBtn := animHover["btnMoj"]' "`n"
-        out .= 'lMoj := -1.3 * hMojBtn' "`n"
-        out .= 'RysujZaokraglonyGradientRect(pG, btnX, btnY + lMoj, 120, 26, 13,' "`n"
-        out .= '    MieszajKolor(pal.glassBg, (0xC8 << 24) | (pal.accent1 & 0xFFFFFF), hMojBtn),' "`n"
-        out .= '    MieszajKolor(pal.cardBg,  (0xC8 << 24) | (pal.accent2 & 0xFFFFFF), hMojBtn),' "`n"
-        out .= '    MieszajKolor(pal.cardBorder, 0xF0FFFFFF, hMojBtn), 1.0)' "`n"
-        out .= 'RysujTekst(pG, "Moja akcja", btnX, btnY + lMoj, 120, 26, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])' "`n`n"
-        out .= '; 2) W ObliczUkladUI() -> hitboxes.Push(...) oraz animHover["btnMoj"] := 0.0' "`n"
-        out .= '; 3) W OnWM_LButtonDown() -> case "btnMoj": WykonajMojaAkcje()' "`n"
+    rep := ZbudujZgloszenieGitHub(opis, aiReportTyp, aiReportLogs)
+    UstawWynikAI(rep.body "`n`n---`nTytuł zgłoszenia: " rep.title,
+        rep.skrocono ? "Skopiowano pełną treść — wklej (Ctrl+V) w formularzu GitHub" : "Otwarto formularz GitHub Issues — sam decydujesz o wysłaniu",
+        "Zero zbierania IP • ręczne wysłanie przez przeglądarkę", false)
+    if rep.skrocono {
+        try {
+            A_Clipboard := rep.body
+            aiCopyFlash := 1.0
+        }
     }
-
-    out .= "`nWskazówka: podłącz darmowy klucz Gemini (prawy górny róg) lub Ollama, aby generować dowolnie złożony kod AHK v2."
-    return out
+    if !CzyDozwolonyUrlSieciowy(rep.url, "github") {
+        OdtworzDzwiekUI("warn")
+        PokazHUD("Nie udało się zbudować bezpiecznego adresu zgłoszenia", 0xFFF43F5E)
+        return
+    }
+    try {
+        Run(rep.url)
+        OdtworzDzwiekUI("update")
+        LogujZdarzenie("OK", "Otwarto jawny formularz zgłoszenia na GitHub Issues (bez IP)")
+        PokazHUD(rep.skrocono ? "Otwarto GitHub Issues (wklej treść Ctrl+V)" : "Otwarto formularz na GitHubie — sprawdź i wyślij", PobierzPaleteMotywu().autoAccent)
+    } catch {
+        try {
+            A_Clipboard := rep.body
+            aiCopyFlash := 1.0
+        }
+        OdtworzDzwiekUI("warn")
+        PokazHUD("Skopiowano zgłoszenie — otwórz Issues na GitHubie", 0xFFFBBF24)
+    }
 }
-
 ; ============================================================
-; GŁÓWNY ORKIESTRATOR AI (CLOUD GEMINI / OLLAMA + LIVE OFFLINE)
+; GŁÓWNY ORKIESTRATOR AI (ASYSTENT + DIAGNOZA + ZGŁOSZENIA)
 ; ============================================================
 UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
     global APP_VERSION, aiPoleWejscie, aiTryb, optGeminiApiKey, optGeminiModel, aiGenFlash, logLista
@@ -13559,31 +13461,15 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
         return
     opis := Trim(aiPoleWejscie.Value)
 
-    ; 1. Tryb "Cała apka" i "Super Prompt"
-    if (aiTryb = "handoff") {
-        resH := ZbudujPelnyOpisAplikacjiAI(opis)
-        if dzwiek {
-            aiGenFlash := 1.0
-            OdtworzDzwiekUI("theme")
-        }
-        UstawWynikAI(resH.prompt,
-            "Pełny opis v" APP_VERSION " gotowy — załącz ZIP w nowym czacie",
-            "Handoff • Kompletny opis aplikacji", false)
-        return
-    }
-    if (aiTryb = "prompt") {
-        resP := ZbudujSuperPromptAI(opis, "auto")
-        if dzwiek {
-            aiGenFlash := 1.0
-            OdtworzDzwiekUI("preset")
-        }
-        UstawWynikAI(resP.prompt,
-            "Super Prompt gotowy — kliknij Kopiuj",
-            "Rozpoznano: " resP.katStr " • Priorytet: " resP.priorytet, false)
+    ; 1. Tryb "Zgłoś błąd / pomysł" (jawny podgląd zgłoszenia — zero IP, wysyłane ręcznie przez użytkownika)
+    if (aiTryb = "report") {
+        OdswiezPodgladZgloszeniaAI()
+        if dzwiek
+            OdtworzDzwiekUI("click")
         return
     }
 
-    ; 2. Tryb "Diagnoza Live" (z prawdziwym skanem kart UIA!)
+    ; 2. Tryb "Diagnoza" (skan kart UIA + czytelne wskazówki dla użytkownika)
     if (aiTryb = "diag") {
         if (uzyjCloudJesliMozliwe && optGeminiApiKey != "" && opis != "") {
             if WyslijZapytanieGeminiAsync(opis, "diag") {
@@ -13623,38 +13509,14 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
             if (diagTxt != "")
                 rap .= "`nWykryte przyczyny:`n" diagTxt
         }
-        if (opis != "") {
-            kodRef := PrzeszukajKodZrodlowyAI(opis, 4)
-            if (kodRef != "")
-                rap .= "`n4. POWIĄZANE FUNKCJE W KODZIE:`n" kodRef
-        }
+        rap .= "`nJeśli problem nadal występuje, przejdź do zakładki 'Zgłoś błąd / pomysł' — przygotuje gotowe zgłoszenie na GitHubie (bez IP i bez wysyłania w tle)."
         if dzwiek {
             aiGenFlash := 1.0
             OdtworzDzwiekUI("preset")
         }
         UstawWynikAI(rap,
             "Przeskanowano " skan.liczbaOkien " okien (" skan.razemKart " kart UIA)",
-            "Diagnoza Live • ERR: " bledy.Length " • WARN: " ostrz.Length, false)
-        return
-    }
-
-    ; 3. Tryb "Kod AHK v2"
-    if (aiTryb = "code") {
-        if (uzyjCloudJesliMozliwe && optGeminiApiKey != "" && opis != "") {
-            if WyslijZapytanieGeminiAsync(opis, "code") {
-                if dzwiek
-                    OdtworzDzwiekUI("check")
-                return
-            }
-        }
-        kodOut := GenerujKodAhkLokalnieAI(opis != "" ? opis : "nowy przycisk GDI+ w Bento UI")
-        if dzwiek {
-            aiGenFlash := 1.0
-            OdtworzDzwiekUI("preset")
-        }
-        UstawWynikAI(kodOut,
-            "Wygenerowano gotowy kod AHK v2",
-            "Kod AHK v2 • 0 błędów składni", false)
+            "Diagnoza • ERR: " bledy.Length " • WARN: " ostrz.Length, false)
         return
     }
 
@@ -13662,23 +13524,24 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
     ; 4a. Puste pole -> ekran powitalny z konkretnymi przykładami
     if (opis = "") {
         skanInit := SkanujSrodowiskoNaZywoAI(true, false)
-        odp := "YT NEXUS AI — NEURAL STUDIO v" APP_VERSION "`n`n"
-        odp .= "Wpisz dowolną komendę lub pytanie powyżej i naciśnij Enter:`n`n"
-        odp .= "  Sterowanie aplikacją (działa od razu offline):`n"
+        odp := "ASYSTENT YT NEXUS HUB v" APP_VERSION "`n`n"
+        odp .= "W czym mogę pomóc? Wpisz polecenie lub pytanie powyżej i naciśnij Enter:`n`n"
+        odp .= "  Szybkie polecenia (działają od razu lokalnie):`n"
         odp .= "    • włącz R, ustaw głośność 35%, przełącz na Netflix`n"
         odp .= "    • tryb filmowy / tryb nauki / tryb nocny / tryb stealth`n"
         odp .= "    • wylosuj motyw, przezroczystość 20%, ciszej / głośniej`n"
         odp .= "    • jakie mam otwarte karty / pokaż bazę filmów / jakie mam skróty`n"
-        odp .= "    • aktualizacje z githuba / aktualizacje z zipa`n"
-        odp .= "    • pokaż kod RenderUI / policz (1840 + 60) / 2 / 185s na mm:ss`n`n"
+        odp .= "    • przelicz 185s na mm:ss / policz (1840 + 60) / 2`n`n"
+        odp .= "  Coś nie działa lub masz pomysł na nową funkcję?`n"
+        odp .= "    • Otwórz zakładkę 'Zgłoś błąd / pomysł' (sam widzisz treść i wysyłasz przez GitHub Issues — bez zbierania IP).`n`n"
         if (optGeminiApiKey = "")
-            odp .= "  Pełny czat LLM (Gemini 2.5 Flash/Pro lub Ollama):`n    • Kliknij 'Klucz Gemini' w prawym górnym rogu (darmowy klucz z Google AI Studio).`n`n"
+            odp .= "  Opcjonalny czat AI (Gemini lub lokalna Ollama):`n    • Kliknij 'Klucz Gemini' w prawym górnym rogu.`n`n"
         else
-            odp .= "  Połączono z LLM: " (CzyTrybOllama() ? ("Ollama (" PobierzNazweModeluOllama() ")") : ("Gemini (" optGeminiModel ")")) "`n`n"
+            odp .= "  Połączono z modelem: " (CzyTrybOllama() ? ("Ollama (" PobierzNazweModeluOllama() ")") : ("Gemini (" optGeminiModel ")")) "`n`n"
         odp .= "Szybki podgląd środowiska:`n" skanInit.tekst
         UstawWynikAI(odp,
-            optGeminiApiKey != "" ? ("LLM aktywny (" (CzyTrybOllama() ? PobierzNazweModeluOllama() : optGeminiModel) ") — napisz coś i wciśnij Enter") : "Gotowy — wpisz polecenie i naciśnij Enter",
-            "Neural Studio • Enter = wyślij • Shift+Enter = nowa linia", false)
+            optGeminiApiKey != "" ? ("Model aktywny (" (CzyTrybOllama() ? PobierzNazweModeluOllama() : optGeminiModel) ") — napisz coś i wciśnij Enter") : "Gotowy — wpisz polecenie i naciśnij Enter",
+            "Asystent • Enter = wyślij • Shift+Enter = nowa linia", false)
         return
     }
 
@@ -13768,39 +13631,26 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
         return
     }
 
-    ; Prośba o pokazanie lub wygenerowanie kodu
-    if RegExMatch(low, "i)(pokaż\s+kod|pokaz\s+kod|gdzie\s+jest|napisz\s+kod|wygeneruj\s+kod|funkcj)") {
-        cialo := PrzeszukajKodZrodlowyAI(opis, 1, true)
-        odpK := (cialo != "") ? cialo : GenerujKodAhkLokalnieAI(opis)
-        if dzwiek {
-            aiGenFlash := 1.0
-            OdtworzDzwiekUI("preset")
-        }
-        aiPoleWejscie.Value := ""
-        DopiszDoCzatuAI(opis, odpK, "Wyciągnięto / wygenerowano kod AHK v2", "Code Inspector")
-        return
-    }
-
-    ; Zbyt krótki / niejasny tekst (np. "ds", "asd", "test") -> uczciwa, konkretna odpowiedź zamiast udawania analizy!
+    ; Zbyt krótki / niejasny tekst -> czytelna podpowiedź dla użytkownika
     if (StrLen(opis) < 4 || RegExMatch(low, "^(test|hej|cześć|czesc|siema|elo|hi|hello|ping|\?+)$")) {
         odpP := (RegExMatch(low, "^(hej|cześć|czesc|siema|elo|hi|hello|test|ping)$"))
-            ? "Cześć! Działam na żywo w YT Nexus v" APP_VERSION ". Napisz konkretne polecenie, np.:`n"
-            : "Nie rozpoznałem polecenia '" opis "' w trybie lokalnym. Przykłady tego, co mogę wykonać od razu:`n"
+            ? "Cześć! Jestem asystentem YT Nexus Hub v" APP_VERSION ". Możesz napisać np.:`n"
+            : "Nie rozpoznałem polecenia '" opis "' w trybie lokalnym. Przykłady:`n"
         odpP .= "  • tryb filmowy / tryb nauki / tryb nocny / tryb stealth`n"
             . "  • włącz R, głośność 40%, przełącz na Netflix`n"
             . "  • wylosuj motyw, przezroczystość 20%, ciszej / głośniej`n"
-            . "  • jakie mam otwarte karty / pokaż bazę filmów / pokaż kod RenderUI`n`n"
-            . "Chcesz rozmawiać na dowolny temat jak w prawdziwym Gemini? Kliknij 'Klucz Gemini' w prawym górnym rogu i użyj przycisku 'Pobierz klucz'."
+            . "  • jakie mam otwarte karty / pokaż bazę filmów / jakie mam skróty`n`n"
+            . "Aby zgłosić błąd lub pomysł autorowi, otwórz zakładkę 'Zgłoś błąd / pomysł'."
         if dzwiek {
             aiGenFlash := 1.0
             OdtworzDzwiekUI("click")
         }
         aiPoleWejscie.Value := ""
-        DopiszDoCzatuAI(opis, odpP, "Gotowy na polecenie lub podłączenie Gemini API", "Silnik Lokalny Offline")
+        DopiszDoCzatuAI(opis, odpP, "Gotowy na polecenie lub podłączenie Gemini API", "Tryb lokalny")
         return
     }
 
-    ; Rozbudowane zgłoszenie problemu offline -> analiza intencji + kod z pliku
+    ; Rozbudowane pytanie / zgłoszenie problemu offline -> pomocne wskazówki bez ujawniania kodu
     bledyL := [], ostrzL := []
     for wpis in logLista {
         if (wpis.typ = "ERR")
@@ -13809,27 +13659,24 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
             ostrzL.Push(wpis)
     }
     analiza := AnalizujIntencjeAI(opis, "auto", bledyL, ostrzL)
-    kodRef := PrzeszukajKodZrodlowyAI(opis, 4)
 
-    odp := "Obszar: " analiza.katStr " (Priorytet: " analiza.priorytet ")`n"
+    odp := "Obszar: " analiza.katStr "`n"
     if (analiza.hipotezy.Length > 0) {
-        odp .= "`nDiagnoza:`n"
+        odp .= "`nMożliwa przyczyna:`n"
         for h in analiza.hipotezy
             odp .= "  • " h "`n"
     }
-    odp .= "`nRekomendowane kroki:`n"
+    odp .= "`nCo warto sprawdzić:`n"
     for iK, kr in analiza.kroki
         odp .= "  " iK ") " kr "`n"
-    if (kodRef != "")
-        odp .= "`nZnalezione funkcje w Twoim pliku .ahk:`n" kodRef
-    odp .= "`nChcesz pełną odpowiedź konwersacyjną LLM na ten temat? Kliknij 'Klucz Gemini' w nagłówku (darmowy klucz Google AI Studio)."
+    odp .= "`nJeśli problem dalej występuje albo chcesz zaproponować zmianę, otwórz zakładkę 'Zgłoś błąd / pomysł' (sam podglądasz i wysyłasz przez GitHub Issues — bez zbierania IP)."
 
     if dzwiek {
         aiGenFlash := 1.0
         OdtworzDzwiekUI("preset")
     }
     aiPoleWejscie.Value := ""
-    DopiszDoCzatuAI(opis, odp, "Analiza lokalna: " analiza.katStr, "Offline Brain • " analiza.katStr)
+    DopiszDoCzatuAI(opis, odp, "Wskazówka lokalna: " analiza.katStr, "Pomoc • " analiza.katStr)
 }
 
 KopiujPromptAI() {
@@ -13883,60 +13730,48 @@ AnalizujIntencjeAI(opisUzytkownika, tryb, bledy, ostrz) {
         szuk .= " " StrLower(w.tekst)
 
     ma := (wz) => (RegExMatch(szuk, "i)" wz) > 0)
-    kategorie := [], moduly := [], hipotezy := [], kroki := []
-    priorytet := "Standardowy"
-
-    if (bledy.Length > 0 || tryb = "diag" || ma("crash|nie odpala|error|błąd|blad|wywala|nie działa|nie dziala|popsut"))
-        priorytet := "Krytyczny"
-    else if (ma("lag|fps|miga|mrug|wolno|zacin|skrót|skrot"))
-        priorytet := "Wysoki"
+    kategorie := [], hipotezy := [], kroki := []
+    priorytet := (bledy.Length > 0 || tryb = "diag" || ma("crash|nie odpala|error|błąd|blad|wywala|nie działa|nie dziala|popsut")) ? "Wysoki" : "Standardowy"
 
     if ma("fps|plynn|płynn|wolno|lag|zacin|tnie|klatk|cpu") {
-        kategorie.Push("Wydajność / FPS")
-        moduly.Push("RenderUI, AnimTick, ZmienRozmiarBuforow, ZbudujStatyczneTlo")
-        hipotezy.Push("Kosztowne operacje GDI+ co klatkę lub zbyt wysoki interwał bez fokusu.")
-        kroki.Push("Utrzymaj wypalone tło bgDC (BitBlt 0.2 ms), CompositingQuality=1, InterpolationMode=3 oraz zwalnianie timeEndPeriod w spoczynku.")
+        kategorie.Push("Wydajność")
+        hipotezy.Push("Chwilowe obciążenie komputera lub duża liczba otwartych kart w przeglądarce.")
+        kroki.Push("Zamknij zbędne okna lub zmniejsz przezroczystość motywu Własny do 0%.")
     }
     if ma("skrot|skrót|przelacz|przełącz|youtube|\byt\b|stron|kart|przeglad|przegląd|opera|chrome|edge|brave|firefox|fullscreen|pelny|pełny|f11|blokad|losow") {
-        kategorie.Push("Skróty Y/R/L i Przeglądarki")
-        moduly.Push("WykonajPrzelacznikPrzegladarki, UruchomSkryptR, ZnajdzIPrzelaczNaCelWPrzegladarce, UiaZnajdzIPrzelaczKarte")
-        hipotezy.Push("Niedopasowanie tytułu karty w UIA lub opóźnienie aktywacji okna / fullscreenu.")
-        kroki.Push("Sprawdź dopasowanie UIA + fallback klawiaturowy, upewnij się, że 2. kliknięcie bezbłędnie wraca do poprzedniej karty/okna.")
+        kategorie.Push("Skróty i przeglądarka")
+        hipotezy.Push("Wybrana karta nie jest otwarta albo filtr przeglądarki wskazuje inną przeglądarkę.")
+        kroki.Push("Kliknij 'Skan kart' w zakładce Diagnoza, sprawdź filtr przeglądarki (np. Auto) oraz użyj przycisku Auto-Naprawa.")
     }
     if ma("wyglad|wygląd|kolor|motyw|styl|kafel|przycisk|tekst|czcionk|przezrocz|szkl|glass|kreator|ramk|ikon") {
-        kategorie.Push("Wygląd / Motywy / UX")
-        moduly.Push("RenderUI, PobierzPaleteMotywu, ZbudujPaleteWlasna, RysujModalOverlay, RysujIkoneWektorowaAI")
-        hipotezy.Push("Kontrast szkła, ikony wektorowe GDI+ lub spójność elementu z bieżącą paletą.")
-        kroki.Push("Używaj wyłącznie ikon wektorowych GDI+ (0 emoji >U+FFFF) oraz aktywnej palety (pal.cardBg, pal.glassBg, pal.accent1..3).")
+        kategorie.Push("Wygląd i motywy")
+        hipotezy.Push("Układ kafelków lub kontrast wybranego motywu wymaga dopasowania.")
+        kroki.Push("Wpisz 'wylosuj motyw' albo wybierz gotowy motyw (Aurora / Emerald / Crimson / Arctic). Możesz też zresetować układ kafelków z menu ikony obok zegara.")
     }
     if ma("dzwiek|dźwięk|audio|glosn|głośn|fade|spotify|waveout|muzyk") {
-        kategorie.Push("Audio / Dźwięki UI")
-        moduly.Push("ZbudujMajestatycznyChime, OtworzSilnikAudioUI, OdtworzDzwiekUI, UstawGlosnoscPlynnie, KrokFadeAudio")
-        hipotezy.Push("Konfiguracja nieblokującego fade głośności lub 4-głosowej puli waveOut.")
-        kroki.Push("Zweryfikuj parametry syntezy 44.1 kHz Stereo PCM i nieblokującego timera KrokFadeAudio.")
+        kategorie.Push("Dźwięk i audio")
+        hipotezy.Push("Dźwięki UI lub pauza audio mogą być wyłączone albo ustawione pod inny odtwarzacz.")
+        kroki.Push("Sprawdź przełączniki 'Dźwięki UI', 'Fade audio' oraz tryb 'Pauza audio' (Auto / Spotify / Media Key).")
     }
     if ma("update|aktualiz|zip|folder|wersj|instal") {
-        kategorie.Push("Auto-Update i ZIP")
-        moduly.Push("SprawdzFolderAktualizacji, WykonajSkanAktualizacji, ZastosujAktualizacjeZPliku, PosprzatajStarePaczkiUpdate")
-        hipotezy.Push("Wykrywanie paczki ZIP/EXE/AHK, uprawnienia folderu lub czyszczenie starszych wersji.")
-        kroki.Push("Zweryfikuj ścieżkę folderu aktualizacji, rozpakowywanie tar.exe i usuwanie starszych *nexus*.zip.")
+        kategorie.Push("Aktualizacje")
+        hipotezy.Push("Problem z połączeniem z GitHubem albo nieistniejącym lokalnym folderem paczek ZIP.")
+        kroki.Push("Sprawdź przełącznik GitHub / ZIP na pasku statusu i kliknij Auto-Naprawa.")
     }
-    if ma("\bai\b|gemini|ollama|prompt|konsol|kod") {
-        kategorie.Push("YT Nexus AI (In-App)")
-        moduly.Push("RysujModalAI, ObsluzKlikModalaAI, WyslijZapytanieGeminiAsync, WykonajPoleceniaNaturalneAI, GenerujKodAhkLokalnieAI")
-        hipotezy.Push("Rozbudowa wbudowanego Neural Studio (Gemini API / Ollama / Offline NLU).")
-        kroki.Push("Rozszerz komendy NLU, szablony kodu AHK v2 lub kontekst przesyłany do Gemini/Ollama.")
+    if ma("\bai\b|gemini|ollama|klucz|zgłos|zglos|błąd|blad") {
+        kategorie.Push("Asystent i zgłoszenia")
+        hipotezy.Push("Konfiguracja opcjonalnego klucza API lub chęć zgłoszenia uwagi autorowi.")
+        kroki.Push("Zweryfikuj klucz w 'Klucz Gemini' albo przejdź do zakładki 'Zgłoś błąd / pomysł'.")
     }
 
     if (kategorie.Length = 0) {
-        kategorie.Push("Analiza ogólna")
-        moduly.Push("Cały projekt YT Nexus Hub (GDI+ Bento UI, skróty Y/R/L, audio, rejestr, AI In-App)")
-        kroki.Push("Przeanalizuj zgłoszenie, sprawdź powiązane funkcje i wdróż czystą poprawkę z audytem AHK v2.")
+        kategorie.Push("Pomoc ogólna")
+        kroki.Push("Sprawdź zakładkę Diagnoza i kliknij Auto-Naprawa, a jeśli problem się powtórzy — zgłoś go w zakładce 'Zgłoś błąd / pomysł'.")
     }
     katStr := ""
     for iK, kNaz in kategorie
         katStr .= (iK > 1 ? " + " : "") kNaz
-    return { priorytet: priorytet, katStr: katStr, moduly: moduly, hipotezy: hipotezy, kroki: kroki }
+    return { priorytet: priorytet, katStr: katStr, hipotezy: hipotezy, kroki: kroki }
 }
 
 DiagnozujBledyKonsoli(bledyLista) {
@@ -13968,131 +13803,6 @@ DiagnozujBledyKonsoli(bledyLista) {
             dodajDiag("gen_" b.czas, "Błąd o " b.czas ": '" b.tekst "'.")
     }
     return diag
-}
-
-ZbudujPelnyOpisAplikacjiAI(dodatkowaNotatka := "") {
-    global APP_VERSION, optMotyw, customAccent1, customAccent2, customStyl, customPrzezr
-    global aktywnyY, aktywnyR, aktywnyL, skrotY, skrotR, skrotL
-    global optCelStrona, optCelTrybAkcji, optPrzegladarka, optGlosnosc20, optGlosnoscPoziom
-    global optZakresMin, optZakresMax, optPominIntro, optPominOutro, optTrybLosowania
-    global optFullscreen, optSpotify, optAudioTryb, optAutostart, optZapamietajStan, optChowajPoSkoku, optHud
-    global optAudioFade, optDzwiekiUI, bazaLista, physW, physH, scale, oknoZmaksymalizowane
-    global audioVoices, optGeminiApiKey, optGeminiModel, folderAktualizacji, optUpdateZrodlo, GITHUB_REPO
-
-    bledyCnt := PoliczBledyWKonsoli()
-    zdrowieUwagi := SprawdzZdrowieAplikacjiAI()
-    zdrowieOk := (bledyCnt = 0 && zdrowieUwagi.Length = 0)
-    zdrowieKrotkie := (bledyCnt > 0) ? (bledyCnt " ERR") : ((zdrowieUwagi.Length > 0) ? (zdrowieUwagi.Length " uwag") : "System OK")
-
-    nastWersja := APP_VERSION
-    vParts := StrSplit(APP_VERSION, ".")
-    if (vParts.Length >= 3) {
-        vMaj := Integer(vParts[1])
-        vMin := Integer(vParts[2])
-        vPat := Integer(vParts[3]) + 5
-        if (vPat >= 10) {
-            vMin += (vPat // 10)
-            vPat := Mod(vPat, 10)
-        }
-        nastWersja := vMaj "." vMin "." vPat
-    }
-
-    p := "=== PAKIET PRZENIESIENIA APLIKACJI (NEUTRALNY DLA KAŻDEGO AI) ===`n"
-    p .= "Załączam paczkę ZIP z aktualnym kodem aplikacji YouTube NEXUS Hub (v" APP_VERSION ").`n"
-    p .= "Ten opis jest niezależny od Gemini — dowolny model AI może go rozwijać; dopracowanie pod Gemini jest opcjonalne.`n`n"
-
-    p .= "1. ARCHITEKTURA I PLIKI:`n"
-    p .= "  • AutoHotkey v2 (#Requires AutoHotkey v2.0) + GDI+ (bezramkowe okno -Caption +Border, Liquid Glass Aurora).`n"
-    p .= "  • 6 plików w ZIP: .ahk, YT_Nexus_Installer_v" APP_VERSION ".iss (UTF-8 BOM), Zbuduj_EXE_i_Instalator.bat, Zainstaluj_YT_Nexus.bat, Ustaw_Folder_Update.bat, Odinstaluj_YT_Nexus.bat.`n"
-    p .= "  • IPC pojedynczej instancji z SemVer (WM_WAKEUP 0x0709, WM_REPLACESELF 0x070A).`n`n"
-
-    p .= "2. PRIORYTET #1 — SKRÓTY Y / R / L:`n"
-    p .= "  • Y: UIA + fallback klawiaturowy, detekcja wideo/web, nieblokujący Audio Fade, pauza audio, powrót.`n"
-    p .= "  • R: baza filmów, zakres % + Intro/Outro, ?t=Xs, Fullscreen, 2. kliknięcie zamyka kartę i przywraca stan.`n"
-    p .= "  • L: przełączenie/minimalizacja, audio, LockWorkStation, 2. kliknięcie przywraca stan.`n"
-    p .= "  • Ctrl+Alt+N: pokazywanie/chowanie okna; kliknięcie pigułki skrótu: nagrywanie z blokadą kolizji.`n`n"
-
-    p .= "3. INTERFEJS, IN-APP AI STUDIO I USTAWIENIA:`n"
-    p .= "  • 5 motywów + Kreator własnego motywu (0-55%), 6 splitterów, baza YT (miniatura 16:9 w RAM), konsola.`n"
-    p .= "  • YT Nexus AI Neural Studio STRICTE w aplikacji (0 osobnych okien, wektorowe ikony GDI+, 0 emoji tofu).`n"
-    p .= "  • Rejestr HKCU\Software\YT_Nexus_Hub; folder aktualizacji bez podwójnego zagnieżdżania.`n`n"
-
-    p .= "4. KONFIGURACJA BIEŻĄCA:`n"
-    p .= "  • Wersja: v" APP_VERSION " | Okno: " physW "x" physH " (" Round(scale * 100) "%, Max=" (oknoZmaksymalizowane ? "TAK" : "NIE") ")`n"
-    p .= "  • Motyw: " optMotyw " (#" ArgbNaHex6(customAccent1) "->#" ArgbNaHex6(customAccent2) ", styl=" customStyl ", przezr=" customPrzezr "%)`n"
-    p .= "  • Skróty: Y=" (aktywnyY ? "ON" : "OFF") " [" FormatujSkrot(skrotY) "] | R=" (aktywnyR ? "ON" : "OFF") " [" FormatujSkrot(skrotR) "] (" optZakresMin "-" optZakresMax "%, intro " optPominIntro "s, outro " optPominOutro "s, tryb=" optTrybLosowania ") | L=" (aktywnyL ? "ON" : "OFF") " [" FormatujSkrot(skrotL) "]`n"
-    p .= "  • Cel: " optCelStrona " (akcja=" optCelTrybAkcji ") | Przeglądarka: " NazwaPrzegladarki(optPrzegladarka) " | Baza YT: " bazaLista.Length "`n"
-    p .= "  • Opcje: Vol=" (optGlosnosc20 ? optGlosnoscPoziom "%" : "OFF") ", FS=" (optFullscreen ? "ON" : "OFF") ", Audio=" (optSpotify ? optAudioTryb : "OFF") ", Auto=" (optAutostart ? "ON" : "OFF") ", Zapamiętaj=" (optZapamietajStan ? "ON" : "OFF") ", Chowaj=" (optChowajPoSkoku ? "ON" : "OFF") ", HUD=" (optHud ? "ON" : "OFF") ", Fade=" (optAudioFade ? "ON" : "OFF") ", DźwiękiUI=" (optDzwiekiUI ? "ON" : "OFF") " (waveOut=" audioVoices.Length ")`n"
-    p .= "  • Auto-Updater: " (optUpdateZrodlo = "github" ? ("GitHub (" GITHUB_REPO ")") : ("ZIP (" folderAktualizacji ")")) " | Konektor LLM: " (optGeminiApiKey != "" ? (CzyTrybOllama() ? "Ollama" : optGeminiModel) : "Offline (opcjonalny)") "`n`n"
-
-    p .= "5. CZĘSTOTLIWOŚĆ NAZYWANIA UPDATE'ÓW (OBOWIĄZKOWE):`n"
-    p .= "  • Przyrost SemVer: +0.0.5 na każdą paczkę (" APP_VERSION " -> " nastWersja ").`n"
-    p .= "  • Nazwa archiwum: 'YT Nexus " nastWersja ".zip'.`n"
-    p .= "  • Pliki w paczce: 'YouTube NEXUS Hub - YT Random TIME v" nastWersja ".ahk' i 'YT_Nexus_Installer_v" nastWersja ".iss' (+ 4x .bat).`n"
-    p .= "  • Format: CRLF; .iss z UTF-8 BOM; .ahk i .bat bez BOM.`n`n"
-
-    p .= "6. ZASADY PRACY, AUDYTU I ODPOWIEDZI (BEZWZGLĘDNIE OBOWIĄZKOWE):`n"
-    p .= "  • ZA KAŻDYM RAZEM (przy każdym poleceniu/poprawce) skanuj CAŁY kod projektu LINIJKA PO LINIJCE (.ahk, .iss i wszystkie 4 .bat) — nigdy nie zgaduj i nie pomijaj sprawdzenia.`n"
-    p .= "  • ZAWSZE gdy każę Ci coś poprawić, naprawić lub dodać: OD RAZU wygeneruj gotową paczkę ZIP z podbitą wersją (+0.0.5) — bez zbędnych pytań.`n"
-    p .= "  • ZAWSZE w odpowiedzi jasno napisz: 1) CO BYŁO ŹLE (dokładna przyczyna i funkcja/linia), 2) CO ZMIENIŁEŚ w każdym pliku, 3) krótki wynik audytu AHK v2 i paczki (CRLF, BOM, 0 błędów).`n"
-    p .= "  • Styl odpowiedzi: zwięźle i konkretnie, bez lania wody, ale bez ucinania istotnych szczegółów.`n"
-    p .= "  • Priorytet #1: nie psuj Y/R/L/UIA. 120-144 FPS, AI STRICTE w aplikacji, 0 emoji >U+FFFF, 0 białych pasków.`n"
-    p .= "  • Audyt AHK v2: 0 słów zastrzeżonych (try/if/iF/in/is/as), 0 przesłaniania wbudowanych, klamry {} przy try/else, escapowanie średników w stringach, globalne przed WczytajUstawienia(), 0 wycieków GDI+.`n"
-    p .= "  • Dopracowanie pod Gemini traktuj wyłącznie jako opcjonalny krok.`n`n"
-
-    p .= "7. ZADANIE DO WYKONANIA:`n"
-    p .= (dodatkowaNotatka != "" ? dodatkowaNotatka : "[OPISZ CO CHCESZ TERAZ ZMIENIĆ / DODAĆ]")
-
-    return { prompt: p, katStr: "Neutralny opis aplikacji (handoff)", priorytet: "Handoff", modCnt: 10, zdrowieKrotkie: zdrowieKrotkie, zdrowieOk: zdrowieOk }
-}
-
-ZbudujSuperPromptAI(opisUzytkownika, tryb := "auto") {
-    global APP_VERSION, logLista, optMotyw, customAccent1, customAccent2, customStyl, customPrzezr
-    global aktywnyY, aktywnyR, aktywnyL, skrotY, skrotR, skrotL
-    global optCelStrona, optCelTrybAkcji, optPrzegladarka, optGlosnosc20, optGlosnoscPoziom
-    global optFullscreen, optSpotify, optAudioTryb, optAutostart, optZapamietajStan, optChowajPoSkoku, optHud
-    global optAudioFade, optDzwiekiUI, bazaLista, physW, physH, scale, oknoZmaksymalizowane, audioVoices
-
-    bledy := [], ostrz := []
-    for wpis in logLista {
-        if (wpis.typ = "ERR")
-            bledy.Push(wpis)
-        else if (wpis.typ = "WARN")
-            ostrz.Push(wpis)
-    }
-
-    analiza := AnalizujIntencjeAI(opisUzytkownika, tryb, bledy, ostrz)
-    zdrowieUwagi := SprawdzZdrowieAplikacjiAI()
-    skan := SkanujSrodowiskoNaZywoAI(true, false)
-    kodRef := (opisUzytkownika != "") ? PrzeszukajKodZrodlowyAI(opisUzytkownika, 5) : ""
-
-    p := "SUPER PROMPT INŻYNIERSKI — YT NEXUS HUB v" APP_VERSION "`n"
-    p .= "Obszar: " analiza.katStr " | Priorytet: " analiza.priorytet "`n`n"
-    p .= "1. ZADANIE:`n" (opisUzytkownika != "" ? opisUzytkownika : "Napraw wykryte błędy/uwagi i zoptymalizuj aplikację.") "`n`n"
-    if (kodRef != "")
-        p .= "2. DOKŁADNE FUNKCJE W KODZIE (LIVE SCAN):`n" kodRef "`n"
-    p .= "3. LIVE SKAN ŚRODOWISKA:`n" skan.tekst "`n`n"
-    if (bledy.Length > 0 || ostrz.Length > 0 || zdrowieUwagi.Length > 0) {
-        p .= "4. DIAGNOSTYKA (ERR=" bledy.Length ", WARN=" ostrz.Length ", UWAGI=" zdrowieUwagi.Length "):`n"
-        for b in bledy
-            p .= "  [ERR " b.czas "] " b.tekst "`n"
-        for w in ostrz
-            p .= "  [WARN " w.czas "] " w.tekst "`n"
-        for u in zdrowieUwagi
-            p .= "  [HEALTH] " u "`n"
-        p .= "`n"
-    }
-    p .= "5. TELEMETRIA: v" APP_VERSION " | " physW "x" physH " (" Round(scale * 100) "%) | " optMotyw " (#" ArgbNaHex6(customAccent1) "->#" ArgbNaHex6(customAccent2) ", przezr=" customPrzezr "%) | Y=" (aktywnyY ? "ON" : "OFF") " R=" (aktywnyR ? "ON" : "OFF") " L=" (aktywnyL ? "ON" : "OFF") " | Cel=" optCelStrona " (" NazwaPrzegladarki(optPrzegladarka) ") | Baza=" bazaLista.Length " | waveOut=" audioVoices.Length "`n"
-    p .= "6. ZASADY (OBOWIĄZKOWE): Skanuj CAŁY kod linijka po linijce za każdym razem, priorytet #1 Y/R/L/UIA, 120-144 FPS, AI STRICTE w aplikacji (0 emoji tofu), 0 błędów AHK v2. ZAWSZE podbij wersję (+0.0.5) we wszystkich 6 plikach, od razu wygeneruj gotowy ZIP i napisz dokładnie co było źle oraz co zmieniłeś."
-
-    return {
-        prompt: p,
-        katStr: analiza.katStr,
-        priorytet: analiza.priorytet,
-        modCnt: analiza.moduly.Length,
-        zdrowieKrotkie: (bledy.Length > 0) ? (bledy.Length " ERR") : ((zdrowieUwagi.Length > 0) ? (zdrowieUwagi.Length " uwag") : "System OK"),
-        zdrowieOk: (bledy.Length = 0 && zdrowieUwagi.Length = 0)
-    }
 }
 
 ; ============================================================
@@ -14186,16 +13896,15 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
     DllCall(fnSetPenWidth, "ptr", pSharedPen, "float", 1.0)
     DllCall(fnDrawLine, "ptr", g, "ptr", pSharedPen, "float", mx + geo.padX, "float", my + 58.0, "float", mx + mw - geo.padX, "float", my + 58.0)
 
-    ; 2. SEGMENTOWANY PASEK 5 ZAKŁADEK (JEDNA ELEGANCKA KAPSUŁA — TYLKO AKTYWNA MA GRADIENT!)
+    ; 2. SEGMENTOWANY PASEK 3 PRZYJAZNYCH ZAKŁADEK (Asystent | Diagnoza | Zgłoś błąd / pomysł)
+    global aiReportTyp, aiReportLogs
     RysujZaokraglonyRect(g, geo.inCardX, geo.tabTrackY, geo.inCardW, 34, 17,
         (0x74 << 24) | (pal.glassBg & 0xFFFFFF), (0x44 << 24) | (pal.cardBorder & 0xFFFFFF), 1.0)
 
     static aiTryby := [
-        { id: "chat",    etyk: "Asystent",      ico: "spark",  wFrac: 0.21 },
-        { id: "code",    etyk: "Kod AHK v2",    ico: "code",   wFrac: 0.19 },
-        { id: "diag",    etyk: "Diagnoza Live", ico: "pulse",  wFrac: 0.20 },
-        { id: "prompt",  etyk: "Super Prompt",  ico: "target", wFrac: 0.19 },
-        { id: "handoff", etyk: "Cała apka",     ico: "export", wFrac: 0.21 }
+        { id: "chat",   etyk: "Asystent",             ico: "spark",  wFrac: 0.31 },
+        { id: "diag",   etyk: "Diagnoza",             ico: "pulse",  wFrac: 0.31 },
+        { id: "report", etyk: "Zgłoś błąd / pomysł",  ico: "export", wFrac: 0.38 }
     ]
     tGap := 4.0
     tAvail := geo.inCardW - 8.0 - tGap * (aiTryby.Length - 1)
@@ -14211,44 +13920,76 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
                 (0xE0 << 24) | (pal.accent1 & 0xFFFFFF),
                 (0xE0 << 24) | (pal.accent2 & 0xFFFFFF), 0xB8FFFFFF, 1.0)
         } else {
-            bdrT := (mObj.id = "handoff")
+            bdrT := (mObj.id = "report")
                 ? MieszajKolor((0x52 << 24) | (pal.accent2 & 0xFFFFFF), 0xD8FFFFFF, hM)
                 : ((hM > 0.04) ? (Round(hM * 140) << 24) | (pal.accent3 & 0xFFFFFF) : 0)
             fillT := (hM > 0.02) ? (Round(hM * 95) << 24) | (pal.accent1 & 0xFFFFFF) : 0
             if (fillT != 0 || bdrT != 0)
                 RysujZaokraglonyRect(g, cx, ty, cw, 28, 14, fillT, bdrT, bdrT != 0 ? 0.95 : 0)
         }
-        icoCol := aktM ? 0xFFFFFFFF : MieszajKolor((mObj.id = "handoff") ? pal.accent2 : pal.accent3, 0xFFFFFFFF, hM)
+        icoCol := aktM ? 0xFFFFFFFF : MieszajKolor((mObj.id = "report") ? pal.accent2 : pal.accent3, 0xFFFFFFFF, hM)
         txtCol := aktM ? 0xFFFFFFFF : MieszajKolor(0xFFB8C5DB, 0xFFFFFFFF, hM)
-        RysujIkoneWektorowaAI(g, mObj.ico, cx + 18.0, ty + 14.0, icoCol, 4.8)
-        RysujTekst(g, mObj.etyk, cx + 26, ty, cw - 32, 28, czcionki["tiny"], txtCol, formaty["center"])
+        RysujIkoneWektorowaAI(g, mObj.ico, cx + 20.0, ty + 14.0, icoCol, 4.8)
+        RysujTekst(g, mObj.etyk, cx + 28, ty, cw - 34, 28, czcionki["tiny"], txtCol, formaty["center"])
         hbs.Push({ id: hbId, x: cx, y: ty, w: cw, h: 28 })
         cx += cw + tGap
     }
 
-    ; 3. KARTA WEJŚCIOWA (KRÓTKI CZYSTY NAGŁÓWEK + 4 WEKTOROWE CHIPY SZYBKICH AKCJI)
+    ; 3. KARTA WEJŚCIOWA (ASYSTENT / DIAGNOZA: szybkie akcje | ZGŁOŚ BŁĄD: typ + jawna zgoda na logi)
     RysujZaokraglonyRect(g, geo.inCardX, geo.inCardY, geo.inCardW, geo.inCardH, 16, pal.cardBg, pal.cardBorder, 1.1)
-    inTitle := (aiTryb = "code") ? "Opisz kod AHK v2 do wygenerowania" : ((aiTryb = "handoff") ? "Notatka do nowego czatu (opcjonalnie)" : "Polecenie lub zapytanie")
-    RysujTekst(g, inTitle, geo.inCardX + 14, geo.inCardY + 6, Max(160, geo.inCardW - 418), 22, czcionki["pill"], 0xFFF8FAFC, formaty["leftM"])
+    if (aiTryb = "report") {
+        RysujTekst(g, "Opisz błąd, pomysł lub uwagę", geo.inCardX + 14, geo.inCardY + 6, Max(160, geo.inCardW - 340), 22, czcionki["pill"], 0xFFF8FAFC, formaty["leftM"])
+        static repChips := [
+            { id: "bug",      etyk: "Błąd",    w: 62 },
+            { id: "idea",     etyk: "Pomysł",  w: 72 },
+            { id: "question", etyk: "Pytanie", w: 72 }
+        ]
+        rx := geo.inCardX + geo.inCardW - 10 - (62 + 72 + 72 + 94 + 18)
+        for rc in repChips {
+            rId := "aiRepTyp_" rc.id
+            hR := hovOf(rId)
+            aktR := (aiReportTyp = rc.id)
+            ry := geo.inCardY + 6.0 - 1.0 * hR
+            colR := (rc.id = "bug") ? 0xFFF43F5E : ((rc.id = "idea") ? pal.autoAccent : pal.accent2)
+            RysujZaokraglonyRect(g, rx, ry, rc.w, 22, 11,
+                aktR ? ((0xCC << 24) | (colR & 0xFFFFFF)) : MieszajKolor(pal.glassBg, (0x88 << 24) | (colR & 0xFFFFFF), hR),
+                aktR ? 0xF0FFFFFF : MieszajKolor((0x4A << 24) | (colR & 0xFFFFFF), 0xE8FFFFFF, hR), 0.9)
+            RysujTekst(g, rc.etyk, rx, ry, rc.w, 22, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
+            hbs.Push({ id: rId, x: rx, y: geo.inCardY + 6, w: rc.w, h: 22 })
+            rx += rc.w + 6
+        }
+        hLg := hovOf("aiRepLogs")
+        lyR := geo.inCardY + 6.0 - 1.0 * hLg
+        colLg := aiReportLogs ? pal.autoAccent : 0xFF64748B
+        RysujZaokraglonyRect(g, rx, lyR, 94, 22, 11,
+            aiReportLogs ? ((0x58 << 24) | (pal.autoAccent & 0xFFFFFF)) : MieszajKolor(pal.glassBg, 0x72334155, hLg),
+            aiReportLogs ? ((0xC0 << 24) | (pal.autoAccent & 0xFFFFFF)) : MieszajKolor(0x4894A3B8, 0xD8FFFFFF, hLg), 0.9)
+        WypelnijKolo(g, rx + 9, lyR + 8, 6, colLg)
+        RysujTekst(g, aiReportLogs ? "Logi: ON" : "Logi: OFF", rx + 16, lyR, 74, 22, czcionki["tiny"], aiReportLogs ? 0xFFFFFFFF : 0xFFCBD5E1, formaty["center"])
+        hbs.Push({ id: "aiRepLogs", x: rx, y: geo.inCardY + 6, w: 94, h: 22 })
+    } else {
+        inTitle := (aiTryb = "diag") ? "Opisz problem do sprawdzenia (opcjonalnie)" : "Polecenie lub pytanie"
+        RysujTekst(g, inTitle, geo.inCardX + 14, geo.inCardY + 6, Max(160, geo.inCardW - 418), 22, czcionki["pill"], 0xFFF8FAFC, formaty["leftM"])
 
-    static aiQuick := [
-        { id: "scan",  etyk: "Skan kart",    ico: "radar",   w: 88 },
-        { id: "film",  etyk: "Tryb filmowy", ico: "film",    w: 102 },
-        { id: "theme", etyk: "Losuj motyw",  ico: "palette", w: 98 },
-        { id: "code",  etyk: "Kod skrótu",   ico: "code",    w: 92 }
-    ]
-    qx := geo.inCardX + geo.inCardW - 10 - (88 + 102 + 98 + 92 + 18)
-    for qObj in aiQuick {
-        qId := "aiQck_" qObj.id
-        hQ := hovOf(qId)
-        qy := geo.inCardY + 6.0 - 1.0 * hQ
-        RysujZaokraglonyRect(g, qx, qy, qObj.w, 22, 11,
-            MieszajKolor(pal.glassBg, (0x9C << 24) | (pal.accent2 & 0xFFFFFF), hQ),
-            MieszajKolor((0x4A << 24) | (pal.accent3 & 0xFFFFFF), 0xE8FFFFFF, hQ), 0.9)
-        RysujIkoneWektorowaAI(g, qObj.ico, qx + 13.0, qy + 11.0, MieszajKolor(pal.accent2, 0xFFFFFFFF, hQ), 4.2)
-        RysujTekst(g, qObj.etyk, qx + 21, qy, qObj.w - 25, 22, czcionki["tiny"], MieszajKolor(0xFFD6E0F0, 0xFFFFFFFF, hQ), formaty["center"])
-        hbs.Push({ id: qId, x: qx, y: geo.inCardY + 6, w: qObj.w, h: 22 })
-        qx += qObj.w + 6
+        static aiQuick := [
+            { id: "scan",   etyk: "Skan kart",    ico: "radar",   w: 88 },
+            { id: "film",   etyk: "Tryb filmowy", ico: "film",    w: 102 },
+            { id: "theme",  etyk: "Losuj motyw",  ico: "palette", w: 98 },
+            { id: "report", etyk: "Zgłoś błąd",   ico: "export",  w: 92 }
+        ]
+        qx := geo.inCardX + geo.inCardW - 10 - (88 + 102 + 98 + 92 + 18)
+        for qObj in aiQuick {
+            qId := "aiQck_" qObj.id
+            hQ := hovOf(qId)
+            qy := geo.inCardY + 6.0 - 1.0 * hQ
+            RysujZaokraglonyRect(g, qx, qy, qObj.w, 22, 11,
+                MieszajKolor(pal.glassBg, (0x9C << 24) | (pal.accent2 & 0xFFFFFF), hQ),
+                MieszajKolor((0x4A << 24) | (pal.accent3 & 0xFFFFFF), 0xE8FFFFFF, hQ), 0.9)
+            RysujIkoneWektorowaAI(g, qObj.ico, qx + 13.0, qy + 11.0, MieszajKolor(pal.accent2, 0xFFFFFFFF, hQ), 4.2)
+            RysujTekst(g, qObj.etyk, qx + 21, qy, qObj.w - 25, 22, czcionki["tiny"], MieszajKolor(0xFFD6E0F0, 0xFFFFFFFF, hQ), formaty["center"])
+            hbs.Push({ id: qId, x: qx, y: geo.inCardY + 6, w: qObj.w, h: 22 })
+            qx += qObj.w + 6
+        }
     }
 
     RysujZaokraglonyRect(g, geo.inBoxX, geo.inBoxY, geo.inBoxW, geo.inBoxH, 12, pal.inputBg, (0x72 << 24) | (pal.accent1 & 0xFFFFFF), 1.1)
@@ -14266,8 +14007,8 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
         MieszajKolor(pal.accent1, 0xFFFFFFFF, Max(hGen * 0.16, aiGenFlash * 0.22)),
         MieszajKolor(pal.accent2, 0xFFFFFFFF, Max(hGen * 0.16, aiGenFlash * 0.22)),
         0xC8FFFFFF, 1.05)
-    RysujIkoneWektorowaAI(g, aiApiWToku ? "radar" : "send", bx + 20.0, gy + 17.0, 0xFFFFFFFF, 5.0)
-    genTxt := aiApiWToku ? "Generowanie..." : (aiGenFlash > 0.25 ? "Gotowe!" : (maKlucz ? "Wyślij do AI (Enter)" : "Wyślij / Wykonaj"))
+    RysujIkoneWektorowaAI(g, (aiTryb = "report") ? "export" : (aiApiWToku ? "radar" : "send"), bx + 20.0, gy + 17.0, 0xFFFFFFFF, 5.0)
+    genTxt := (aiTryb = "report") ? "Otwórz na GitHubie" : (aiApiWToku ? "Generowanie..." : (aiGenFlash > 0.25 ? "Gotowe!" : (maKlucz ? "Wyślij do AI (Enter)" : "Wyślij / Wykonaj")))
     RysujTekst(g, genTxt, bx + 28, gy, genW - 36, 34, czcionki["pill"], 0xFFFFFFFF, formaty["center"])
     hbs.Push({ id: "aiBtnGen", x: bx, y: geo.actY, w: genW, h: 34 })
     bx += genW + bGap
@@ -14302,7 +14043,7 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
         copDone ? ((0xB8 << 24) | (pal.autoAccent & 0xFFFFFF)) : MieszajKolor(pal.glassBg, (0xAA << 24) | (pal.accent2 & 0xFFFFFF), hCop),
         copDone ? 0xF0FFFFFF : MieszajKolor((0x68 << 24) | (pal.accent2 & 0xFFFFFF), 0xF0FFFFFF, hCop), 1.0)
     RysujIkoneWektorowaAI(g, "copy", copX + 18.0, copY + 17.0, copDone ? 0xFFFFFFFF : MieszajKolor(pal.accent2, 0xFFFFFFFF, hCop), 4.8)
-    RysujTekst(g, copDone ? "Skopiowano!" : "Kopiuj wynik", copX + 26, copY, copW - 32, 34, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
+    RysujTekst(g, copDone ? "Skopiowano!" : (aiTryb = "report" ? "Kopiuj treść" : "Kopiuj wynik"), copX + 26, copY, copW - 32, 34, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
     hbs.Push({ id: "aiBtnCopy", x: copX, y: geo.actY, w: copW, h: 34 })
 
     ; 5. KARTA WYJŚCIOWA (ZINTEGROWANY STATUS + HEALTH BADGE + ANIMACJA MYŚLENIA)
@@ -14339,7 +14080,7 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
 }
 
 ObsluzKlikModalaAI(mId, mx, my) {
-    global okno, aiPoleWejscie, aiPoleWynik, aiTryb, aiHistoria, aiCzatLog, przeciaganyAiScroll, optGeminiApiKey
+    global okno, aiPoleWejscie, aiPoleWynik, aiTryb, aiReportTyp, aiReportLogs, aiHistoria, aiCzatLog, przeciaganyAiScroll, optGeminiApiKey
 
     if (mId = "aiBtnClose") {
         OdtworzDzwiekUI("click")
@@ -14353,11 +14094,14 @@ ObsluzKlikModalaAI(mId, mx, my) {
         else
             PrzelaczModelGemini()
     } else if (mId = "aiBtnGen") {
-        UruchomZapytanieAI(true, true)
+        if (aiTryb = "report")
+            OtworzZgloszenieGitHub()
+        else
+            UruchomZapytanieAI(true, true)
     } else if (mId = "aiBtnFix") {
         rap := WykonajAutoNapraweAI()
         OdtworzDzwiekUI("update")
-        txt := "AUTO-NAPRAWA YT NEXUS AI`n`n"
+        txt := "AUTO-NAPRAWA YT NEXUS HUB`n`n"
         for it in rap.lista
             txt .= "  + " it "`n"
         txt .= "`nStan po naprawie:`n" SkanujSrodowiskoNaZywoAI(true, false).tekst
@@ -14367,12 +14111,16 @@ ObsluzKlikModalaAI(mId, mx, my) {
     } else if (mId = "aiBtnClear") {
         OdtworzDzwiekUI("click")
         AnulujZapytanieGeminiAsync()
-        aiHistoria := []
-        aiCzatLog := ""
-        if aiPoleWejscie
+        if (aiPoleWejscie)
             aiPoleWejscie.Value := ""
-        aiTryb := "chat"
-        UruchomZapytanieAI(false, false)
+        if (aiTryb = "report") {
+            OdswiezPodgladZgloszeniaAI()
+        } else {
+            aiHistoria := []
+            aiCzatLog := ""
+            aiTryb := "chat"
+            UruchomZapytanieAI(false, false)
+        }
         try aiPoleWejscie.Focus()
     } else if (mId = "aiScrIn" && aiPoleWejscie) {
         geo := ObliczGeometrieAI()
@@ -14384,12 +14132,22 @@ ObsluzKlikModalaAI(mId, mx, my) {
         przeciaganyAiScroll := "out"
         DllCall("SetCapture", "ptr", okno.Hwnd)
         PrzewinPoleAiDoPozycji(aiPoleWynik.Hwnd, my, geo.outEditY, geo.outEditH, PobierzWidoczneLinieEdit(aiPoleWynik.Hwnd, 16))
+    } else if (SubStr(mId, 1, 9) = "aiRepTyp_") {
+        aiReportTyp := SubStr(mId, 10)
+        OdtworzDzwiekUI("click")
+        OdswiezPodgladZgloszeniaAI()
+    } else if (mId = "aiRepLogs") {
+        aiReportLogs := !aiReportLogs
+        OdtworzDzwiekUI(aiReportLogs ? "on" : "off")
+        OdswiezPodgladZgloszeniaAI()
     } else if (SubStr(mId, 1, 7) = "aiMode_") {
         nowyTryb := SubStr(mId, 8)
         aiTryb := nowyTryb
-        OdtworzDzwiekUI(nowyTryb = "handoff" ? "theme" : "preset")
+        OdtworzDzwiekUI(nowyTryb = "report" ? "theme" : "preset")
         if (nowyTryb = "chat" && aiCzatLog != "")
             UstawWynikAI(aiCzatLog, "Wrócono do rozmowy AI", "Asystent • historia: " (aiHistoria.Length // 2) " tur", true)
+        else if (nowyTryb = "report")
+            OdswiezPodgladZgloszeniaAI()
         else
             UruchomZapytanieAI(false, false)
     } else if (SubStr(mId, 1, 6) = "aiQck_") {
@@ -14408,11 +14166,12 @@ ObsluzKlikModalaAI(mId, mx, my) {
                 OdtworzDzwiekUI("theme")
                 DopiszDoCzatuAI("Losuj motyw", resM " (zastosowano i zapisano)", "Wylosowano nowy motyw!", "Smart Action")
                 aiTryb := "chat"
-            case "code":
-                aiTryb := "code"
+            case "report":
+                aiTryb := "report"
+                OdtworzDzwiekUI("theme")
+                OdswiezPodgladZgloszeniaAI()
                 if aiPoleWejscie
-                    aiPoleWejscie.Value := "Napisz nowy globalny skrót AHK v2 z HUD i logowaniem"
-                UruchomZapytanieAI(true, optGeminiApiKey != "")
+                    try aiPoleWejscie.Focus()
         }
     }
 }
