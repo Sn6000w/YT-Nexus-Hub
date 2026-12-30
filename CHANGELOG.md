@@ -4,6 +4,13 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.4.0 — 2026-12-30
+- **Ikona aplikacji na każdym komputerze (`yt_nexus.ico`):**
+  - Dołączono oficjalną wielowarstwową ikonę `yt_nexus.ico` (`256×256` PNG + `128 / 64 / 48 / 32 / 24 / 16` 32-bit DIB) bezpośrednio do paczki ZIP (7 płaskich plików), do `source/yt_nexus.ico` oraz do instalatora Inno Setup (`SetupIconFile=yt_nexus.ico` + `[Files]`).
+  - Dodano `ZastosujIkoneOkna()` (`WM_SETICON` dla `ICON_BIG` / `ICON_SMALL`) oraz wspólny helper `ZnajdzSciezkeIkonyAplikacji()` (zasobnik, pasek zadań, Alt+Tab, autostart i naprawa skrótów).
+  - Rozszerzono `ZastosujAktualizacjeZPliku()` o kopiowanie `yt_nexus.ico` z paczki ZIP (z ochroną ścieżki przed wyjściem z folderu tymczasowego) i odświeżanie skrótów także w trybie nieskompilowanego `.ahk`.
+  - Odświeżono badge wersji w `README.md` (`assets/badges/version.png`) do `v4.4.0`.
+
 ## v4.3.5 — 2026-12-30
 - **Przejrzystszy asystent AI dla użytkowników:**
   - Usunięto z publicznej wersji narzędzia typowo deweloperskie (zakładki *„Kod AHK v2”*, *„Super Prompt”*, *„Cała apka”* oraz podgląd i przeszukiwanie kodu źródłowego).

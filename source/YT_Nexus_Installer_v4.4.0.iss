@@ -1,8 +1,8 @@
-﻿; Inno Setup Script — YT Nexus Hub v4.3.5
+﻿; Inno Setup Script — YT Nexus Hub v4.4.0
 ; Kompilacja: kliknij prawym -> Compile (lub uruchom Zbuduj_EXE_i_Instalator.bat)
 
 #define MyAppName "YT Nexus Hub"
-#define MyAppVersion "4.3.5"
+#define MyAppVersion "4.4.0"
 #define MyAppPublisher "YT Nexus"
 #define MyAppExeName "YT_Nexus_Hub.exe"
 
@@ -22,6 +22,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+SetupIconFile=yt_nexus.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
@@ -33,6 +34,7 @@ Name: "autostart"; Description: "Uruchamiaj w tle przy starcie Windows (/tray)";
 
 [Files]
 Source: "build\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "yt_nexus.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

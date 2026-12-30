@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.3.5.0
-;@Ahk2Exe-SetProductVersion 4.3.5.0
+;@Ahk2Exe-SetVersion 4.4.0.0
+;@Ahk2Exe-SetProductVersion 4.4.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.3.5"
+APP_VERSION := "4.4.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
 hMsimgLib := 0
@@ -90,11 +90,12 @@ ghAsyncUrl := ""
 ghAsyncExt := ""
 ostatniCheckGitHubTick := 0
 
+hWinIconBig := 0
+hWinIconSmall := 0
 if !A_IsCompiled {
-    if FileExist(A_ScriptDir "\yt_nexus.ico") {
-        try TraySetIcon(A_ScriptDir "\yt_nexus.ico")
-    } else if FileExist(A_ScriptDir "\yt_random.ico") {
-        try TraySetIcon(A_ScriptDir "\yt_random.ico")
+    startIcoPath := ZnajdzSciezkeIkonyAplikacji()
+    if (startIcoPath != "") {
+        try TraySetIcon(startIcoPath)
     } else if CzyHostSkompilowany() {
         ; Zachowaj dokładnie tę samą ikonę z pliku YT_Nexus_Hub.exe również w trybie /script
         try TraySetIcon(A_AhkPath, 1)
@@ -596,6 +597,7 @@ animHover := Map(
 hitboxes := []
 
 okno := Gui("-Caption +Border +MaximizeBox +MinimizeBox -DPIScale +0x02000000", APP_TITLE)
+ZastosujIkoneOkna(okno.Hwnd)
 lastWinAlpha := 255
 okno.BackColor := "060713"
 try DllCall("dwmapi\DwmSetWindowAttribute", "ptr", okno.Hwnd, "int", 33, "int*", 2, "int", 4)
@@ -4911,7 +4913,8 @@ SynchronizujAutostart() {
                 argAut := czyHostScript ? BudujArgumentySkryptu(A_ScriptFullPath, "/tray") : "/tray"
                 FileCreateShortcut(hostExe, skrotLnk, hostDir, argAut, "YT Nexus Hub", hostExe)
             } else {
-                FileCreateShortcut(A_AhkPath, skrotLnk, A_ScriptDir, '"' A_ScriptFullPath '" /tray', "YT Nexus Hub")
+                icoAut := ZnajdzSciezkeIkonyAplikacji()
+                FileCreateShortcut(A_AhkPath, skrotLnk, A_ScriptDir, '"' A_ScriptFullPath '" /tray', "YT Nexus Hub", (icoAut != "") ? icoAut : A_AhkPath)
             }
             if FileExist(skrotLnk)
                 utworzonoLnk := true
@@ -9408,18 +9411,19 @@ CzyFolderZapisywalny(kat) {
     return false
 }
 
-UtworzSkrotyAplikacji(celExe, celKat, argSkrot := "", czyAutostart := -1) {
+UtworzSkrotyAplikacji(celExe, celKat, argSkrot := "", czyAutostart := -1, ikona := "") {
     global optAutostart
-    FileCreateShortcut(celExe, A_Desktop "\YT Nexus Hub.lnk", celKat, argSkrot, "YT Nexus Hub", celExe)
+    icoPlik := (ikona != "") ? ikona : celExe
+    FileCreateShortcut(celExe, A_Desktop "\YT Nexus Hub.lnk", celKat, argSkrot, "YT Nexus Hub", icoPlik)
     smDir := A_Programs "\YT Nexus Hub"
     DirCreate(smDir)
-    FileCreateShortcut(celExe, smDir "\YT Nexus Hub.lnk", celKat, argSkrot, "YT Nexus Hub", celExe)
+    FileCreateShortcut(celExe, smDir "\YT Nexus Hub.lnk", celKat, argSkrot, "YT Nexus Hub", icoPlik)
     if (czyAutostart = -1)
         czyAutostart := optAutostart ? 1 : 0
     stLnk := A_Startup "\YT_Nexus_Hub.lnk"
     if (czyAutostart = 1) {
         stArg := (argSkrot != "") ? (argSkrot " /tray") : "/tray"
-        FileCreateShortcut(celExe, stLnk, celKat, stArg, "YT Nexus Hub", celExe)
+        FileCreateShortcut(celExe, stLnk, celKat, stArg, "YT Nexus Hub", icoPlik)
     } else if FileExist(stLnk) {
         try FileDelete(stLnk)
     }
@@ -9472,7 +9476,7 @@ NaprawSkrotyAplikacji() {
     czyHostScript := CzyHostSkompilowany()
     celSciezka := (hostExe != "") ? hostExe : A_AhkPath
     celKat := (hostExe != "") ? RegExReplace(hostExe, "\\[^\\]+$") : A_ScriptDir
-    icoLocal := FileExist(celKat "\yt_nexus.ico") ? (celKat "\yt_nexus.ico") : ""
+    icoLocal := FileExist(celKat "\yt_nexus.ico") ? (celKat "\yt_nexus.ico") : (FileExist(celKat "\yt_random.ico") ? (celKat "\yt_random.ico") : ZnajdzSciezkeIkonyAplikacji())
     ikona := (hostExe != "") ? hostExe : ((icoLocal != "") ? icoLocal : A_AhkPath)
     argSkrot := (hostExe != "") ? (czyHostScript ? BudujArgumentySkryptu(A_ScriptFullPath) : "") : ('"' A_ScriptFullPath '"')
 
@@ -9558,10 +9562,10 @@ ZainstalujNatywnieZAhk() {
         celAhk := appDir "\YT_Nexus_Hub.ahk"
         FileCopy(A_ScriptFullPath, celAhk, true)
 
-        ; Zachowaj ikone, jesli lezy obok zrodla
+        ; Zachowaj ikone, jesli lezy obok zrodla (normalizuj do yt_nexus.ico)
         for icoName in ["yt_nexus.ico", "yt_random.ico"] {
             if FileExist(A_ScriptDir "\" icoName) {
-                try FileCopy(A_ScriptDir "\" icoName, appDir "\" icoName, true)
+                try FileCopy(A_ScriptDir "\" icoName, appDir "\yt_nexus.ico", true)
                 break
             }
         }
@@ -9584,7 +9588,7 @@ ZainstalujNatywnieZAhk() {
         }
 
         ; Skroty bezposrednio do podpisanego cyfrowo AutoHotkey64.exe
-        ikona := FileExist(appDir "\yt_nexus.ico") ? (appDir "\yt_nexus.ico") : A_AhkPath
+        ikona := FileExist(appDir "\yt_nexus.ico") ? (appDir "\yt_nexus.ico") : (FileExist(appDir "\yt_random.ico") ? (appDir "\yt_random.ico") : A_AhkPath)
         try FileCreateShortcut(A_AhkPath, A_Desktop "\YT Nexus Hub.lnk", appDir, '"' celAhk '"', "YT Nexus Hub", ikona)
         smDir := A_Programs "\YT Nexus Hub"
         try DirCreate(smDir)
@@ -10592,6 +10596,53 @@ WyciagnijIkoneZExe(exePath, outIcoPath) {
     }
 }
 
+ZnajdzSciezkeIkonyAplikacji() {
+    appDir := EnvGet("LOCALAPPDATA") "\YT Nexus Hub"
+    kandydaci := [
+        A_ScriptDir "\yt_nexus.ico",
+        A_ScriptDir "\yt_random.ico",
+        appDir "\yt_nexus.ico",
+        appDir "\yt_random.ico"
+    ]
+    for sc in kandydaci {
+        if FileExist(sc)
+            return sc
+    }
+    return ""
+}
+
+ZastosujIkoneOkna(hwnd) {
+    global hWinIconBig, hWinIconSmall
+    if (!hwnd || A_IsCompiled || CzyHostSkompilowany())
+        return false
+    icoPath := ZnajdzSciezkeIkonyAplikacji()
+    if (icoPath = "")
+        return false
+    try {
+        bigW := DllCall("user32\GetSystemMetrics", "int", 11, "int")
+        bigH := DllCall("user32\GetSystemMetrics", "int", 12, "int")
+        smW := DllCall("user32\GetSystemMetrics", "int", 49, "int")
+        smH := DllCall("user32\GetSystemMetrics", "int", 50, "int")
+        newBig := DllCall("user32\LoadImageW", "ptr", 0, "str", icoPath, "uint", 1, "int", bigW > 0 ? bigW : 32, "int", bigH > 0 ? bigH : 32, "uint", 0x10, "ptr")
+        newSm := DllCall("user32\LoadImageW", "ptr", 0, "str", icoPath, "uint", 1, "int", smW > 0 ? smW : 16, "int", smH > 0 ? smH : 16, "uint", 0x10, "ptr")
+        if newBig {
+            if hWinIconBig
+                try DllCall("user32\DestroyIcon", "ptr", hWinIconBig)
+            hWinIconBig := newBig
+            try DllCall("user32\SendMessageW", "ptr", hwnd, "uint", 0x0080, "ptr", 1, "ptr", hWinIconBig)
+        }
+        if newSm {
+            if hWinIconSmall
+                try DllCall("user32\DestroyIcon", "ptr", hWinIconSmall)
+            hWinIconSmall := newSm
+            try DllCall("user32\SendMessageW", "ptr", hwnd, "uint", 0x0080, "ptr", 0, "ptr", hWinIconSmall)
+        }
+        return (hWinIconBig || hWinIconSmall)
+    } catch {
+        return false
+    }
+}
+
 ZnajdzIkoneDoKompilacji(tempDir, hostExe) {
     ; 1. Ikona z paczki aktualizacji (jeśli jest)
     Loop Files, tempDir "\*.ico", "R" {
@@ -10641,6 +10692,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
     }
     nowyAhk := ""
     nowyExe := ""
+    nowyIco := ""
 
     try {
         DirCreate(tempDir)
@@ -10672,6 +10724,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             Loop 3 {
                 nowyAhk := ""
                 nowyExe := ""
+                nowyIco := ""
                 Loop Files, tempDir "\*.ahk", "R" {
                     if InStr(StrLower(A_LoopFileName), "nexus") {
                         nowyAhk := A_LoopFileFullPath
@@ -10682,6 +10735,17 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                     if (InStr(StrLower(A_LoopFileName), "nexus") && !InStr(StrLower(A_LoopFileName), "setup")) {
                         nowyExe := A_LoopFileFullPath
                         break
+                    }
+                }
+                Loop Files, tempDir "\*.ico", "R" {
+                    nmLow := StrLower(A_LoopFileName)
+                    if (nmLow = "yt_nexus.ico") {
+                        nowyIco := A_LoopFileFullPath
+                        break
+                    } else if (nowyIco = "" && nmLow = "yt_random.ico") {
+                        nowyIco := A_LoopFileFullPath
+                    } else if (nowyIco = "") {
+                        nowyIco := A_LoopFileFullPath
                     }
                 }
                 if (nowyExe != "" || nowyAhk != "")
@@ -10710,6 +10774,8 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             LogujZdarzenie("WARN", "Odrzucono plik .exe poza folderem tymczasowym")
             return "skip"
         }
+        if (nowyIco != "" && StrLower(SubStr(nowyIco, 1, StrLen(tempPref))) != tempPref)
+            nowyIco := ""
         sumaWypak := 0
         Loop Files, tempDir "\*.*", "R" {
             sumaWypak += A_LoopFileSize
@@ -10763,6 +10829,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
         hostExe := PobierzSciezkeHostExe()
         mojPid := ProcessExist()
         cmds := []
+        icoCel := ""
 
         if (hostExe != "") {
             SplitPath(hostExe, , &hostDir)
@@ -10771,6 +10838,10 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
             celKat := zapisywalnyHost ? hostDir : (EnvGet("LOCALAPPDATA") "\YT Nexus Hub")
             celExe := zapisywalnyHost ? hostExe : (celKat "\YT_Nexus_Hub.exe")
             try DirCreate(celKat)
+            if (nowyIco != "" && FileExist(nowyIco) && CzyBezpiecznaSciezkaDlaBat(nowyIco)) {
+                icoCel := celKat "\yt_nexus.ico"
+                cmds.Push('copy /Y "' nowyIco '" "' icoCel '" >nul 2>&1')
+            }
 
             exeDoPodmiany := ""
             if (nowyExe != "" && FileExist(nowyExe)) {
@@ -10839,16 +10910,32 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                 throw Error("Paczka zawiera wyłącznie plik .exe — uruchom ją ręcznie lub zaktualizuj plik .ahk")
             celKat := CzyFolderZapisywalny(A_ScriptDir) ? A_ScriptDir : (EnvGet("LOCALAPPDATA") "\YT Nexus Hub")
             try DirCreate(celKat)
+            if (nowyIco != "" && FileExist(nowyIco) && CzyBezpiecznaSciezkaDlaBat(nowyIco)) {
+                icoCel := celKat "\yt_nexus.ico"
+                cmds.Push('copy /Y "' nowyIco '" "' icoCel '" >nul 2>&1')
+            } else if FileExist(celKat "\yt_nexus.ico") {
+                icoCel := celKat "\yt_nexus.ico"
+            } else if FileExist(celKat "\yt_random.ico") {
+                icoCel := celKat "\yt_random.ico"
+            }
             if (StrLower(A_ScriptName) = "yt_nexus_hub.ahk") {
                 docelowyAhk := A_ScriptFullPath
                 cmds.Push('copy /Y "' nowyAhk '" "' docelowyAhk '" >nul 2>&1')
                 cmds.Push('del /F /Q "' A_ScriptDir '\YouTube NEXUS Hub - YT Random TIME v*.ahk" >nul 2>&1')
+                if (icoCel != "") {
+                    stIstnieje := FileExist(A_Startup "\YT_Nexus_Hub.lnk") ? 1 : 0
+                    try UtworzSkrotyAplikacji(A_AhkPath, celKat, '"' docelowyAhk '"', stIstnieje, icoCel)
+                }
                 cmds.Push('start "" "' A_AhkPath '" "' docelowyAhk '" /reload')
             } else {
                 docelowyAhk := celKat "\YouTube NEXUS Hub - YT Random TIME v" nowaWersja ".ahk"
                 cmds.Push('copy /Y "' nowyAhk '" "' docelowyAhk '" >nul 2>&1')
                 if (StrLower(docelowyAhk) != StrLower(A_ScriptFullPath))
                     cmds.Push('if exist "' docelowyAhk '" del /F /Q "' A_ScriptFullPath '" >nul 2>&1')
+                if (icoCel != "") {
+                    stIstnieje := FileExist(A_Startup "\YT_Nexus_Hub.lnk") ? 1 : 0
+                    try UtworzSkrotyAplikacji(A_AhkPath, celKat, '"' docelowyAhk '"', stIstnieje, icoCel)
+                }
                 cmds.Push('start "" "' A_AhkPath '" "' docelowyAhk '" /reload')
             }
         }
@@ -10873,7 +10960,7 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
 
         zapisanoPrzyWyjsciu := true
         ZapiszUstawienia()
-        for scTest in [celKat, hostExe, nowyAhk, nowyExe, docelowyAhk, A_ScriptFullPath, A_AhkPath] {
+        for scTest in [celKat, hostExe, nowyAhk, nowyExe, nowyIco, icoCel, docelowyAhk, A_ScriptFullPath, A_AhkPath] {
             if (scTest != "" && !CzyBezpiecznaSciezkaDlaBat(scTest))
                 throw Error("Wykryto niebezpieczne znaki w ścieżce aktualizacji")
         }
@@ -10895,7 +10982,7 @@ PosprzatajGrafike(*) {
     global bgDC, bgBM, bgOldBM, pBgG, bgPrevDC, bgPrevBM, bgPrevOldBM, pSharedBrush, pSharedPen, pSharedPath
     global czcionki, formaty, pCardRightPath, pThumbPath, pConsoleClipPath, cursorSprite, hudGui
     global szybkiTimerAktywny, zapisanoPrzyWyjsciu, fadeAktywny
-    global optZapamietajStan, aktywnyY, aktywnyR, aktywnyL
+    global optZapamietajStan, aktywnyY, aktywnyR, aktywnyL, hWinIconBig, hWinIconSmall
 
     SetTimer(InicjalizujDzwiekiUIKrok, 0)
     SetTimer(KrokFadeAudio, 0)
@@ -10935,6 +11022,14 @@ PosprzatajGrafike(*) {
     if hudGui {
         try hudGui.Destroy()
         hudGui := 0
+    }
+    if hWinIconBig {
+        try DllCall("user32\DestroyIcon", "ptr", hWinIconBig)
+        hWinIconBig := 0
+    }
+    if hWinIconSmall {
+        try DllCall("user32\DestroyIcon", "ptr", hWinIconSmall)
+        hWinIconSmall := 0
     }
     AnulujZapytanieGeminiAsync()
 
@@ -11520,7 +11615,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.3.5
+; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.4.0
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista

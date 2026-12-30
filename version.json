@@ -1,7 +1,7 @@
 {
-  "version": "4.3.5",
-  "tag": "v4.3.5",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.3.5.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.3.5.ahk",
-  "changelog": "Wydanie v4.3.5: prostszy asystent dla uzytkownikow (Asystent, Diagnoza, Zglos blad / pomysl — bez narzedzi deweloperskich) oraz jawne, reczne zglaszanie bledow i pomyslow przez GitHub Issues z opcjonalnymi zanonimizowanymi logami i bez zbierania adresu IP."
+  "version": "4.4.0",
+  "tag": "v4.4.0",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.4.0.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.4.0.ahk",
+  "changelog": "Wydanie v4.4.0: dodano ikone yt_nexus.ico bezposrednio do paczki ZIP i instalatora, obsluge ikony okna/paska zadan (WM_SETICON), autostartu oraz kopiowanie ikony przy aktualizacjach ZIP na innych komputerach."
 }
