@@ -1,7 +1,7 @@
 {
-  "version": "4.2.5",
-  "tag": "v4.2.5",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.2.5.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.2.5.ahk",
-  "changelog": "Wydanie v4.2.5: pelny audyt linijka po linijce (14 311 linii) — domkniete limity bazy YT (500), bezpieczny odczyt naglowka .ahk (2500 zn.), jawny YT_Nexus_Hub.ahk przy migracji, sprzatanie tempDir i ZipList, walidacja flag CLI, maskowanie x-goog-api-key oraz oslony GDI+ i waveOut."
+  "version": "4.3.0",
+  "tag": "v4.3.0",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.3.0.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.3.0.ahk",
+  "changelog": "Wydanie v4.3.0: pelny audyt linijka po linijce (14 427 linii AHK + .iss + 4x .bat) — blokada SSRF w skanerze stron, czyszczenie klucza API z ukrytego pola, ochrona DPAPI w rejestrze, limit 12 akcji LLM, odporny na rollover helper UplyneloMs, bezpieczny schowek, oslony GDI+ oraz poprawki .iss i Odinstaluj_YT_Nexus.bat."
 }

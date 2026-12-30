@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title Odinstalowywanie YT Nexus Hub v4.2.5
+title Odinstalowywanie YT Nexus Hub v4.3.0
 
 echo Zamykanie YT Nexus Hub...
 taskkill /F /IM YT_Nexus_Hub.exe >nul 2>&1
@@ -13,6 +13,7 @@ for /f "tokens=2*" %%A in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVe
     if /I "%%A"=="REG_EXPAND_SZ" set "REAL_DESKTOP=%%B"
     if /I "%%A"=="REG_SZ" set "REAL_DESKTOP=%%B"
 )
+if defined REAL_DESKTOP set "REAL_DESKTOP=%REAL_DESKTOP:"=%"
 if defined REAL_DESKTOP call set "REAL_DESKTOP=%REAL_DESKTOP%"
 if defined REAL_DESKTOP if exist "%REAL_DESKTOP%\YT Nexus Hub.lnk" del /F /Q "%REAL_DESKTOP%\YT Nexus Hub.lnk" >nul 2>&1
 if exist "%USERPROFILE%\Desktop\YT Nexus Hub.lnk" del /F /Q "%USERPROFILE%\Desktop\YT Nexus Hub.lnk" >nul 2>&1

@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.2.5.0
-;@Ahk2Exe-SetProductVersion 4.2.5.0
+;@Ahk2Exe-SetVersion 4.3.0.0
+;@Ahk2Exe-SetProductVersion 4.3.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.2.5"
+APP_VERSION := "4.3.0"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
 hMsimgLib := 0
@@ -1809,6 +1809,8 @@ SanityzujLog(tekst) {
 
 PrzytnijTekstBezpiecznie(tekst, maxLen := 240) {
     s := Trim(SanityzujLog(tekst))
+    if (maxLen <= 3)
+        return SubStr(s, 1, Max(0, maxLen))
     if (StrLen(s) > maxLen)
         return SubStr(s, 1, maxLen - 3) "..."
     return s
@@ -1873,9 +1875,22 @@ CzyDozwolonyUrlSieciowy(url, tryb) {
         case "youtube":
             return (RegExMatch(u, "i)^https://(?:www\.youtube\.com/watch\?v=|i\.ytimg\.com/vi/)[A-Za-z0-9_\-]{11}(?:/mqdefault\.jpg)?$") != 0)
         case "site":
-            return (RegExMatch(u, "i)^https://[^/?#@\s]+(?:[/?#]|$)") != 0)
+            if !RegExMatch(u, "i)^https://([^/?#@:\s]+)(?::\d+)?(?:[/?#]|$)", &mhSite)
+                return false
+            hostSite := StrLower(Trim(mhSite[1], "[]"))
+            if (hostSite = "" || hostSite = "localhost" || RegExMatch(hostSite, "\.(?:local|internal|localhost)$"))
+                return false
+            if RegExMatch(hostSite, "^(?:127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)")
+                return false
+            if (InStr(hostSite, ":") && RegExMatch(hostSite, "i)^(?:::1|0*:0*:0*:0*:0*:0*:0*:1|fe80:|fc|fd)"))
+                return false
+            return true
     }
     return false
+}
+
+UplyneloMs(startTick) {
+    return ((A_TickCount - startTick) & 0xFFFFFFFF)
 }
 
 KonfigurujBezpiecznyWinHttp(req) {
@@ -2062,7 +2077,13 @@ KopiujKonsole() {
     for item in logLista {
         out .= "[" item.czas "] [" item.typ "] " item.tekst "`r`n"
     }
-    A_Clipboard := out
+    try {
+        A_Clipboard := out
+    } catch {
+        LogujZdarzenie("WARN", "Nie udało się zapisać logów do schowka (schowek zajęty)")
+        PokazHUD("Schowek jest chwilowo zajęty", 0xFFFBBF24)
+        return
+    }
     LogujZdarzenie("OK", "Skopiowano logi (" logLista.Length " wpisów) do schowka")
     PokazHUD("Skopiowano logi do schowka", 0xFF34D399)
 }
@@ -4359,7 +4380,7 @@ SprawdzSkanStronyAsync() {
         return
     }
 
-    if (A_TickCount - siteAsyncStart > 4200) {
+    if (UplyneloMs(siteAsyncStart) > 4200) {
         cel := siteAsyncCel
         url := siteAsyncUrl
         AnulujSkanowanieStrony()
@@ -5273,7 +5294,8 @@ PrzetworzZmianeLinku() {
 }
 
 DodajZeSchowka(zTraya := false) {
-    schowek := Trim(A_Clipboard)
+    schowek := ""
+    try schowek := Trim(A_Clipboard)
     if (WyciagnijIdYouTube(schowek) = "") {
         if zTraya {
             PokazHUD("W schowku nie ma linku YouTube", 0xFFF43F5E)
@@ -5298,14 +5320,15 @@ WyczyscPoleLinku() {
 DodajLubWybierzLink(tekst, zTraya := false, synchronicznie := false) {
     global bazaLista, bazaIndex
 
-    vid := WyciagnijIdYouTube(tekst)
+    bezpTekst := SubStr(Trim(tekst), 1, 512)
+    vid := WyciagnijIdYouTube(bezpTekst)
     if (vid = "")
         return
 
     for i, item in bazaLista {
         if (item.id = vid) {
             bazaIndex := i
-            item.link := tekst
+            item.link := bezpTekst
             ZapiszUstawienia()
             OdswiezStatusBazy()
             ZaladujMiniatureDoRAM(vid)
@@ -5336,7 +5359,7 @@ DodajLubWybierzLink(tekst, zTraya := false, synchronicznie := false) {
 
     if synchronicznie {
         dane := PobierzInfoYouTube(vid)
-        nowyFilm := { link: tekst, id: vid, tytul: dane.tytul, dlugosc: dane.dlugosc }
+        nowyFilm := { link: bezpTekst, id: vid, tytul: dane.tytul, dlugosc: dane.dlugosc }
         bazaLista.Push(nowyFilm)
         bazaIndex := bazaLista.Length
         ZapiszUstawienia()
@@ -5345,7 +5368,7 @@ DodajLubWybierzLink(tekst, zTraya := false, synchronicznie := false) {
         return
     }
 
-    nowyFilm := { link: tekst, id: vid, tytul: "", dlugosc: 0 }
+    nowyFilm := { link: bezpTekst, id: vid, tytul: "", dlugosc: 0 }
     bazaLista.Push(nowyFilm)
     bazaIndex := bazaLista.Length
     ZapiszUstawienia()
@@ -5436,7 +5459,7 @@ SprawdzMiniatureAsync() {
         return
     }
 
-    if (A_TickCount - thumbAsyncStart > 4500) {
+    if (UplyneloMs(thumbAsyncStart) > 4500) {
         AnulujPobieranieMiniatury()
         return
     }
@@ -5735,7 +5758,7 @@ WczytajUstawienia() {
         try oldTyt := RegRead(regUstawienia, "Tytul")
         try oldDl := Integer(RegRead(regUstawienia, "Dlugosc"))
         if (CzyPoprawnyVideoId(oldId)) {
-            bazaLista.Push({ link: oldLink, id: oldId, tytul: oldTyt, dlugosc: oldDl })
+            bazaLista.Push({ link: SubStr(oldLink, 1, 512), id: oldId, tytul: SubStr(oldTyt, 1, 512), dlugosc: Max(0, oldDl) })
             bazaIndex := 1
         }
     }
@@ -5796,7 +5819,7 @@ ZapiszUstawienia() {
             if (encKey != "")
                 RegWrite(encKey, "REG_SZ", regUstawienia, "GeminiApiKey")
             else
-                RegWrite("", "REG_SZ", regUstawienia, "GeminiApiKey")
+                LogujZdarzenie("WARN", "Nie udało się zaszyfrować klucza API przez DPAPI — zachowano poprzedni wpis")
         }
         RegWrite(optGeminiModel, "REG_SZ", regUstawienia, "GeminiModel")
         RegWrite(optUpdateZrodlo, "REG_SZ", regUstawienia, "UpdateZrodlo")
@@ -6514,7 +6537,7 @@ OnWM_ExitSizeMove(wParam, lParam, msg, hwnd) {
     if !oknoZmaksymalizowane {
         try {
             WinGetPos(&wx, &wy, , , okno.Hwnd)
-            if (wx > -10000 && wy > -10000) {
+            if (wx > -10000 && wy > -10000 && wx < 32000 && wy < 32000) {
                 winBazX := wx
                 winBazY := wy
                 winMaPozycje := true
@@ -6540,7 +6563,7 @@ OnWM_Move(wParam, lParam, msg, hwnd) {
     if (oknoOtwarte && !oknoZminimalizowane && winAnimTryb = "idle") {
         try {
             WinGetPos(&wx, &wy, , , okno.Hwnd)
-            if (wx > -10000 && wy > -10000) {
+            if (wx > -10000 && wy > -10000 && wx < 32000 && wy < 32000) {
                 winBazX := wx
                 winBazY := wy
                 winMaPozycje := true
@@ -6994,11 +7017,17 @@ ObsluzKlikModala(mx, my) {
             ZastosujMotyw(true)
             OdtworzDzwiekUI("preset")
         } else if (mId = "mHexCopy") {
-            A_Clipboard := "#" ArgbNaHex6(modC1) ", #" ArgbNaHex6(modC2)
-            OdtworzDzwiekUI("click")
-            PokazHUD("Skopiowano HEX motywu do schowka", modC1)
+            try {
+                A_Clipboard := "#" ArgbNaHex6(modC1) ", #" ArgbNaHex6(modC2)
+                OdtworzDzwiekUI("click")
+                PokazHUD("Skopiowano HEX motywu do schowka", modC1)
+            } catch {
+                OdtworzDzwiekUI("warn")
+                PokazHUD("Schowek jest chwilowo zajęty", 0xFFFBBF24)
+            }
         } else if (mId = "mHexPaste") {
-            txt := Trim(A_Clipboard)
+            txt := ""
+            try txt := Trim(A_Clipboard)
             znal := []
             pos := 1
             while RegExMatch(txt, "i)(?<![0-9A-F])#?([0-9A-F]{6})\b", &mh, pos) {
@@ -7767,6 +7796,8 @@ ZmienRozmiarBuforow(noweW, noweH, wymusAlok := false, przebudujTlo := true) {
             bufCapH := Max(noweH + 240, 1080)
 
             screenDC := DllCall("GetDC", "ptr", 0, "ptr")
+            if !screenDC
+                return
             try {
                 bi := Buffer(40, 0)
                 NumPut("uint", 40, bi, 0)
@@ -7777,31 +7808,45 @@ ZmienRozmiarBuforow(noweW, noweH, wymusAlok := false, przebudujTlo := true) {
 
                 memDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
                 pBits1 := 0
-                memBM := DllCall("CreateDIBSection", "ptr", memDC, "ptr", bi, "uint", 0, "ptr*", &pBits1, "ptr", 0, "uint", 0, "ptr")
-                memOldBM := DllCall("SelectObject", "ptr", memDC, "ptr", memBM, "ptr")
-                DllCall("gdiplus\GdipCreateFromHDC", "ptr", memDC, "ptr*", &pG)
-                DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pG, "int", 4)
-                DllCall("gdiplus\GdipSetInterpolationMode", "ptr", pG, "int", 3) ; Szybki Bilinear — 144 FPS!
-                DllCall("gdiplus\GdipSetCompositingQuality", "ptr", pG, "int", 1) ; HighSpeed — brak narzutu sRGB CPU!
-                DllCall("gdiplus\GdipSetPixelOffsetMode", "ptr", pG, "int", 3) ; HighSpeed
-                DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pG, "int", 4)
+                if memDC
+                    memBM := DllCall("CreateDIBSection", "ptr", memDC, "ptr", bi, "uint", 0, "ptr*", &pBits1, "ptr", 0, "uint", 0, "ptr")
+                if (memDC && memBM) {
+                    memOldBM := DllCall("SelectObject", "ptr", memDC, "ptr", memBM, "ptr")
+                    DllCall("gdiplus\GdipCreateFromHDC", "ptr", memDC, "ptr*", &pG)
+                    if pG {
+                        DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pG, "int", 4)
+                        DllCall("gdiplus\GdipSetInterpolationMode", "ptr", pG, "int", 3) ; Szybki Bilinear — 144 FPS!
+                        DllCall("gdiplus\GdipSetCompositingQuality", "ptr", pG, "int", 1) ; HighSpeed — brak narzutu sRGB CPU!
+                        DllCall("gdiplus\GdipSetPixelOffsetMode", "ptr", pG, "int", 3) ; HighSpeed
+                        DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pG, "int", 4)
+                    }
+                }
 
                 bgDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
                 pBits2 := 0
-                bgBM := DllCall("CreateDIBSection", "ptr", bgDC, "ptr", bi, "uint", 0, "ptr*", &pBits2, "ptr", 0, "uint", 0, "ptr")
-                bgOldBM := DllCall("SelectObject", "ptr", bgDC, "ptr", bgBM, "ptr")
-                DllCall("gdiplus\GdipCreateFromHDC", "ptr", bgDC, "ptr*", &pBgG)
-                DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pBgG, "int", 4)
-                DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pBgG, "int", 4)
+                if bgDC
+                    bgBM := DllCall("CreateDIBSection", "ptr", bgDC, "ptr", bi, "uint", 0, "ptr*", &pBits2, "ptr", 0, "uint", 0, "ptr")
+                if (bgDC && bgBM) {
+                    bgOldBM := DllCall("SelectObject", "ptr", bgDC, "ptr", bgBM, "ptr")
+                    DllCall("gdiplus\GdipCreateFromHDC", "ptr", bgDC, "ptr*", &pBgG)
+                    if pBgG {
+                        DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pBgG, "int", 4)
+                        DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pBgG, "int", 4)
+                    }
+                }
 
                 bgPrevDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
                 pBits3 := 0
-                bgPrevBM := DllCall("CreateDIBSection", "ptr", bgPrevDC, "ptr", bi, "uint", 0, "ptr*", &pBits3, "ptr", 0, "uint", 0, "ptr")
-                bgPrevOldBM := DllCall("SelectObject", "ptr", bgPrevDC, "ptr", bgPrevBM, "ptr")
+                if bgPrevDC
+                    bgPrevBM := DllCall("CreateDIBSection", "ptr", bgPrevDC, "ptr", bi, "uint", 0, "ptr*", &pBits3, "ptr", 0, "uint", 0, "ptr")
+                if (bgPrevDC && bgPrevBM)
+                    bgPrevOldBM := DllCall("SelectObject", "ptr", bgPrevDC, "ptr", bgPrevBM, "ptr")
             } finally {
                 if screenDC
                     DllCall("ReleaseDC", "ptr", 0, "ptr", screenDC)
             }
+            if (!memDC || !memBM || !pG || !bgDC || !bgBM || !pBgG || !bgPrevDC || !bgPrevBM)
+                return
             przebudujTlo := true
         }
 
@@ -9139,6 +9184,8 @@ RysujZaokraglonyGradientRect(g, x, y, w, h, r, c1, c2, borderARGB, borderW) {
 
 WypelnijGradientProstokat(g, x, y, w, h, c1, c2, pionowo := true) {
     global gPt1Buf, gPt2Buf, fnCreateLineBrush, fnDeleteBrush
+    if (w <= 0.5 || h <= 0.5)
+        return
     NumPut("float", x, "float", y, gPt1Buf)
     NumPut("float", pionowo ? x : x + w, "float", pionowo ? y + h : y, gPt2Buf)
     pBrush := 0
@@ -9735,7 +9782,7 @@ SprawdzGitHubAktualizacje(recznie := false) {
     }
 
     ; Automatyczne sprawdzanie w tle maksymalnie co 15 min (ochrona limitu GitHub API 60 req/h)
-    if (!recznie && ostatniCheckGitHubTick > 0 && (A_TickCount - ostatniCheckGitHubTick < 900000))
+    if (!recznie && ostatniCheckGitHubTick > 0 && (UplyneloMs(ostatniCheckGitHubTick) < 900000))
         return
 
     repo := GITHUB_REPO
@@ -9817,7 +9864,7 @@ SprawdzGitHubAsync() {
     }
 
     limitMs := (ghAsyncFaza = "download") ? 46000 : 9500
-    if (A_TickCount - ghAsyncStart > limitMs) {
+    if (UplyneloMs(ghAsyncStart) > limitMs) {
         rec := ghAsyncRecznie
         AnulujZapytanieGitHubAsync()
         ZakonczBladGitHub(rec, "Przekroczono czas oczekiwania na odpowiedź GitHub")
@@ -10785,6 +10832,8 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                 cmds.Push('start "" "' celExe '" /script "' docelowyAhk '" /reload')
             }
         } else {
+            if (nowyAhk = "" || !FileExist(nowyAhk))
+                throw Error("Paczka zawiera wyłącznie plik .exe — uruchom ją ręcznie lub zaktualizuj plik .ahk")
             celKat := CzyFolderZapisywalny(A_ScriptDir) ? A_ScriptDir : (EnvGet("LOCALAPPDATA") "\YT Nexus Hub")
             try DirCreate(celKat)
             if (StrLower(A_ScriptName) = "yt_nexus_hub.ahk") {
@@ -10877,6 +10926,8 @@ PosprzatajGrafike(*) {
         szybkiTimerAktywny := false
     }
     ZwolnijBuforHUD()
+    if aiPoleKlucz
+        try aiPoleKlucz.Value := ""
     if hudGui {
         try hudGui.Destroy()
         hudGui := 0
@@ -11174,7 +11225,7 @@ SprawdzInfoAsync() {
         return
     }
 
-    if (A_TickCount - infoAsyncStart > 5500) {
+    if (UplyneloMs(infoAsyncStart) > 5500) {
         vid := infoAsyncVid
         cb := infoAsyncCb
         AnulujPobieranieInfo()
@@ -11465,7 +11516,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.2.5 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.3.0 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -11591,8 +11642,10 @@ UkryjKontrolkiAI() {
         try DllCall("ShowWindow", "ptr", aiPoleWejscie.Hwnd, "int", 0)
     if aiPoleWynik
         try DllCall("ShowWindow", "ptr", aiPoleWynik.Hwnd, "int", 0)
-    if aiPoleKlucz
+    if aiPoleKlucz {
+        try aiPoleKlucz.Value := ""
         try DllCall("ShowWindow", "ptr", aiPoleKlucz.Hwnd, "int", 0)
+    }
 }
 
 PobierzWidoczneLinieEdit(ctrlHwnd, domyslne := 10) {
@@ -11984,7 +12037,8 @@ KonfigurujKluczGeminiGUI() {
     global okno, poleLink, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, optGeminiApiKey, optGeminiModel
     global modalTryb, modalZamykanie, modalAnim, modalHoverId, modalHoverAnim, aiKluczStatus, ostatniInterwalAnim
 
-    schowek := Trim(A_Clipboard)
+    schowek := ""
+    try schowek := Trim(A_Clipboard)
     if (RegExMatch(schowek, "^AIza[0-9A-Za-z_\-]{28,100}$") && WalidujKluczAPI(schowek).ok && schowek != optGeminiApiKey) {
         optGeminiApiKey := schowek
         ZapiszUstawienia()
@@ -12033,8 +12087,10 @@ KonfigurujKluczGeminiGUI() {
 
 ZamknijModalKluczAI() {
     global aiPoleKlucz, aiPoleWejscie, modalTryb, modalZamykanie, modalHoverId, modalHoverAnim
-    if aiPoleKlucz
+    if aiPoleKlucz {
+        try aiPoleKlucz.Value := ""
         try DllCall("ShowWindow", "ptr", aiPoleKlucz.Hwnd, "int", 0)
+    }
     modalTryb := "ai"
     modalZamykanie := false
     modalHoverId := ""
@@ -12210,7 +12266,8 @@ ObsluzKlikModalaKluczAI(mId) {
             }
             aiKluczStatus := "Wyczyszczono pole — kliknij Zapisz, aby przejść w tryb Offline"
         case "akPaste":
-            sch := Trim(A_Clipboard)
+            sch := ""
+            try sch := Trim(A_Clipboard)
             if (sch != "" && aiPoleKlucz) {
                 aiPoleKlucz.Value := sch
                 if WalidujKluczAPI(sch).ok {
@@ -12403,7 +12460,7 @@ SprawdzOdpowiedzGeminiAsync() {
         return
     }
 
-    if (A_TickCount - aiApiStart > 36000) {
+    if (UplyneloMs(aiApiStart) > 36000) {
         AnulujZapytanieGeminiAsync()
         OdtworzDzwiekUI("warn")
         UstawWynikAI("Przekroczono czas oczekiwania na odpowiedź modelu (36 s). Sprawdź połączenie sieciowe lub spróbuj ponownie.",
@@ -12427,7 +12484,7 @@ SprawdzOdpowiedzGeminiAsync() {
     req := aiApiReq
     aiApiReq := 0
     aiApiWToku := false
-    czasMs := A_TickCount - aiApiStart
+    czasMs := UplyneloMs(aiApiStart)
     czyOl := CzyTrybOllama()
 
     httpStatus := 0
@@ -12768,7 +12825,7 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
 WykonajTagiAkcjiAI(tekst) {
     wykonane := []
     pos := 1
-    while RegExMatch(tekst, "\[\[ACTION:([A-Za-z]+)=([^\]]+)\]\]", &m, pos) {
+    while (wykonane.Length < 12 && RegExMatch(tekst, "\[\[ACTION:([A-Za-z]+)=([^\]]+)\]\]", &m, pos)) {
         res := WykonajPojedynczaAkcjeAI(m[1], m[2])
         if (res != "")
             wykonane.Push(res)
@@ -13786,7 +13843,14 @@ KopiujPromptAI() {
     }
     if (txt = "")
         return
-    A_Clipboard := txt
+    try {
+        A_Clipboard := txt
+    } catch {
+        aiStatusInfo := "Schowek jest chwilowo zajęty"
+        OdtworzDzwiekUI("warn")
+        PokazHUD("Schowek jest chwilowo zajęty", 0xFFFBBF24)
+        return
+    }
     aiCopyFlash := 1.0
     aiStatusInfo := "Skopiowano wynik AI do schowka (Ctrl+V)"
     OdtworzDzwiekUI("update")

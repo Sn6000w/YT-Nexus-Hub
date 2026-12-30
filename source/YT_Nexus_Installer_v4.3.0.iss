@@ -1,8 +1,8 @@
-﻿; Inno Setup Script — YT Nexus Hub v4.2.5
+﻿; Inno Setup Script — YT Nexus Hub v4.3.0
 ; Kompilacja: kliknij prawym -> Compile (lub uruchom Zbuduj_EXE_i_Instalator.bat)
 
 #define MyAppName "YT Nexus Hub"
-#define MyAppVersion "4.2.5"
+#define MyAppVersion "4.3.0"
 #define MyAppPublisher "YT Nexus"
 #define MyAppExeName "YT_Nexus_Hub.exe"
 
@@ -51,6 +51,8 @@ Type: files; Name: "{app}\Odinstaluj_YT_Nexus.bat"
 Type: files; Name: "{app}\YouTube NEXUS Hub - YT Random TIME v*.ahk"
 Type: files; Name: "{localappdata}\YT Nexus Hub\.nexus_core.ahk"
 Type: files; Name: "{localappdata}\YT Nexus Hub\YT_Nexus_Hub.ahk"
+Type: files; Name: "{localappdata}\YT Nexus Hub\YouTube NEXUS Hub - YT Random TIME v*.ahk"
+Type: files; Name: "{userstartup}\YT_Nexus_Hub.lnk"; Tasks: not autostart
 
 [Registry]
 Root: HKCU; Subkey: "Software\YT_Nexus_Hub"; ValueType: dword; ValueName: "Autostart"; ValueData: "1"; Tasks: autostart

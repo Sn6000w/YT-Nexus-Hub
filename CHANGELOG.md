@@ -4,6 +4,13 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.3.0 — 2026-12-30
+- **Pełny audyt kodu źródłowego linijka po linijce (14 427 linii AHK + `.iss` + 4× `.bat`):**
+  - **Bezpieczeństwo i ochrona sekretów:** blokada SSRF dla adresów lokalnych/prywatnych (`localhost`, `127.*`, `10.*`, `192.168.*`, `172.16–31.*`, `169.254.*`, `0.*`, `[::1]`, `fe80:`, `fc/fd`, `*.local`, `*.internal`) w `CzyDozwolonyUrlSieciowy("site")`, czyszczenie jawnego klucza API z ukrytego pola `aiPoleKlucz` przy zamykaniu modala i aplikacji, ochrona istniejącego wpisu `GeminiApiKey` w rejestrze przy chwilowym błędzie `SzyfrujDPAPI()` oraz limit `12` akcji na jedną odpowiedź LLM w `WykonajTagiAkcjiAI()`.
+  - **Stabilność pamięci, czasu i schowka:** nowy helper `UplyneloMs()` odporny na przepełnienie `A_TickCount` (49,7 dnia) we wszystkich asynchronicznych pollerach, poprawka `PrzytnijTekstBezpiecznie()` dla `maxLen <= 3`, bezpieczne `try` przy odczycie/zapisie `A_Clipboard` (`KopiujKonsole`, `DodajZeSchowka`, `mHexCopy`, `mHexPaste`, `KonfigurujKluczGeminiGUI`, `akPaste`, `KopiujPromptAI`), limity długości `link`/`tytul`/`dlugosc` także przy migracji pojedynczego filmu z rejestru oraz `SubStr(Trim(tekst), 1, 512)` w `DodajLubWybierzLink()`.
+  - **Grafika GDI+, okna i aktualizacje:** osłony `screenDC`/`memDC`/`memBM`/`bgDC`/`bgBM`/`bgPrevDC`/`bgPrevBM` przed wywołaniami `SelectObject`/`GdipCreateFromHDC` w `ZmienRozmiarBuforow()`, ochrona `w <= 0.5 || h <= 0.5` w `WypelnijGradientProstokat()`, górny limit `< 32000` w `OnWM_Move()`/`OnWM_ExitSizeMove()` oraz jasny błąd przy próbie aktualizacji z paczki `.exe`-only w trybie nieskompilowanego `.ahk`.
+  - **Instalator i deinstalator:** w `YT_Nexus_Installer_v4.3.0.iss` dodano czyszczenie starych `YouTube NEXUS Hub - YT Random TIME v*.ahk` oraz nieaktualnego skrótu autostartu (gdy odznaczony); w `Odinstaluj_YT_Nexus.bat` usunięto ewentualne cudzysłowy z `REAL_DESKTOP` przed `call set` i dodano końcowy `CRLF`; przykład w `Ustaw_Folder_Update.bat` podbito do `YT Nexus 4.3.5.zip`.
+
 ## v4.2.5 — 2026-12-30
 - **Pełny audyt kodu źródłowego linijka po linijce (14 311 linii):**
   - **Limity i spójność rejestru:** limit `500` filmów również przy dodawaniu w `DodajLubWybierzLink()`, ograniczenie `staryCnt <= 500` w `ZapiszUstawienia()`, ograniczenie długości `Item_Link`/`Item_Tytul` (`<= 512` zn.) i `dlugosc >= 0` w `WczytajUstawienia()` oraz górna granica współrzędnych `WinX`/`WinY < 32000`.
