@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.2.0.0
-;@Ahk2Exe-SetProductVersion 4.2.0.0
+;@Ahk2Exe-SetVersion 4.2.5.0
+;@Ahk2Exe-SetProductVersion 4.2.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.2.0"
+APP_VERSION := "4.2.5"
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
 hMsimgLib := 0
@@ -1416,6 +1416,8 @@ OdtworzDzwiekUI(nazwa := "click") {
             wybrany.prepared := true
             if (DllCall("winmm\waveOutWrite", "ptr", wybrany.hOut, "ptr", wybrany.hdr.Ptr, "uint", hdrSize, "uint") = 0)
                 return
+            try DllCall("winmm\waveOutUnprepareHeader", "ptr", wybrany.hOut, "ptr", wybrany.hdr.Ptr, "uint", hdrSize)
+            wybrany.prepared := false
         }
     }
     ; Bezpieczny fallback do PlaySoundW
@@ -1800,6 +1802,7 @@ SanityzujLog(tekst) {
     s := RegExReplace(s, "sk-[0-9A-Za-z_\-]{18,}", "[UKRYTY_KLUCZ_API]")
     s := RegExReplace(s, "AKIA[0-9A-Z]{16}", "[UKRYTY_KLUCZ]")
     s := RegExReplace(s, "i)([?&]key=)[^&\s]+", "$1[UKRYTY]")
+    s := RegExReplace(s, "i)(x-goog-api-key\s*[:=]\s*)\S+", "$1[UKRYTY]")
     s := RegExReplace(s, "i)(Bearer\s+)[A-Za-z0-9._\-]{16,}", "$1[UKRYTY]")
     return s
 }
@@ -5323,6 +5326,14 @@ DodajLubWybierzLink(tekst, zTraya := false, synchronicznie := false) {
         }
     }
 
+    if (bazaLista.Length >= 500) {
+        LogujZdarzenie("WARN", "Osiągnięto limit bazy filmów YT (500) — usuń starszy wpis, aby dodać nowy")
+        UstawStatusBazy("Baza YT pełna (limit 500 filmów)", 0xFFFBBF24)
+        SetTimer(OdswiezStatusBazy, -4000)
+        PokazHUD("Osiągnięto limit bazy YT (500)", 0xFFFBBF24)
+        return
+    }
+
     if synchronicznie {
         dane := PobierzInfoYouTube(vid)
         nowyFilm := { link: tekst, id: vid, tytul: dane.tytul, dlugosc: dane.dlugosc }
@@ -5627,7 +5638,7 @@ WczytajUstawienia() {
     try {
         wxReg := Integer(RegRead(regUstawienia, "WinX"))
         wyReg := Integer(RegRead(regUstawienia, "WinY"))
-        if (wxReg > -10000 && wyReg > -10000) {
+        if (wxReg > -10000 && wyReg > -10000 && wxReg < 32000 && wyReg < 32000) {
             winBazX := wxReg
             winBazY := wyReg
             winMaPozycje := true
@@ -5713,7 +5724,7 @@ WczytajUstawienia() {
                 try tyt := RegRead(regUstawienia, "Item" idx "_Tytul")
                 try dl := Integer(RegRead(regUstawienia, "Item" idx "_Dlugosc"))
                 if (CzyPoprawnyVideoId(vid))
-                    bazaLista.Push({ link: lnk, id: vid, tytul: tyt, dlugosc: dl })
+                    bazaLista.Push({ link: SubStr(lnk, 1, 512), id: vid, tytul: SubStr(tyt, 1, 512), dlugosc: Max(0, dl) })
             }
             try bazaIndex := Clamp(Integer(RegRead(regUstawienia, "ActiveIdx")), 1, Max(1, bazaLista.Length))
         }
@@ -5801,7 +5812,7 @@ ZapiszUstawienia() {
         }
 
         staryCnt := 0
-        try staryCnt := Integer(RegRead(regUstawienia, "Count"))
+        try staryCnt := Clamp(Integer(RegRead(regUstawienia, "Count")), 0, 500)
         RegWrite(bazaLista.Length, "REG_DWORD", regUstawienia, "Count")
         RegWrite(bazaIndex, "REG_DWORD", regUstawienia, "ActiveIdx")
 
@@ -7716,7 +7727,7 @@ ZmienRozmiarBuforow(noweW, noweH, wymusAlok := false, przebudujTlo := true) {
         physH := noweH
         ObliczUkladUI(physW, physH)
 
-        potrzebaAlok := wymusAlok || !memDC || !bgDC || !pG || !pBgG || (noweW > bufCapW) || (noweH > bufCapH)
+        potrzebaAlok := wymusAlok || !memDC || !bgDC || !bgPrevDC || !pG || !pBgG || (noweW > bufCapW) || (noweH > bufCapH)
         if potrzebaAlok {
             if pG {
                 try DllCall("gdiplus\GdipDeleteGraphics", "ptr", pG)
@@ -7756,38 +7767,41 @@ ZmienRozmiarBuforow(noweW, noweH, wymusAlok := false, przebudujTlo := true) {
             bufCapH := Max(noweH + 240, 1080)
 
             screenDC := DllCall("GetDC", "ptr", 0, "ptr")
-            bi := Buffer(40, 0)
-            NumPut("uint", 40, bi, 0)
-            NumPut("int", bufCapW, bi, 4)
-            NumPut("int", -bufCapH, bi, 8)
-            NumPut("ushort", 1, bi, 12)
-            NumPut("ushort", 32, bi, 14)
+            try {
+                bi := Buffer(40, 0)
+                NumPut("uint", 40, bi, 0)
+                NumPut("int", bufCapW, bi, 4)
+                NumPut("int", -bufCapH, bi, 8)
+                NumPut("ushort", 1, bi, 12)
+                NumPut("ushort", 32, bi, 14)
 
-            memDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
-            pBits1 := 0
-            memBM := DllCall("CreateDIBSection", "ptr", memDC, "ptr", bi, "uint", 0, "ptr*", &pBits1, "ptr", 0, "uint", 0, "ptr")
-            memOldBM := DllCall("SelectObject", "ptr", memDC, "ptr", memBM, "ptr")
-            DllCall("gdiplus\GdipCreateFromHDC", "ptr", memDC, "ptr*", &pG)
-            DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pG, "int", 4)
-            DllCall("gdiplus\GdipSetInterpolationMode", "ptr", pG, "int", 3) ; Szybki Bilinear — 144 FPS!
-            DllCall("gdiplus\GdipSetCompositingQuality", "ptr", pG, "int", 1) ; HighSpeed — brak narzutu sRGB CPU!
-            DllCall("gdiplus\GdipSetPixelOffsetMode", "ptr", pG, "int", 3) ; HighSpeed
-            DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pG, "int", 4)
+                memDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
+                pBits1 := 0
+                memBM := DllCall("CreateDIBSection", "ptr", memDC, "ptr", bi, "uint", 0, "ptr*", &pBits1, "ptr", 0, "uint", 0, "ptr")
+                memOldBM := DllCall("SelectObject", "ptr", memDC, "ptr", memBM, "ptr")
+                DllCall("gdiplus\GdipCreateFromHDC", "ptr", memDC, "ptr*", &pG)
+                DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pG, "int", 4)
+                DllCall("gdiplus\GdipSetInterpolationMode", "ptr", pG, "int", 3) ; Szybki Bilinear — 144 FPS!
+                DllCall("gdiplus\GdipSetCompositingQuality", "ptr", pG, "int", 1) ; HighSpeed — brak narzutu sRGB CPU!
+                DllCall("gdiplus\GdipSetPixelOffsetMode", "ptr", pG, "int", 3) ; HighSpeed
+                DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pG, "int", 4)
 
-            bgDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
-            pBits2 := 0
-            bgBM := DllCall("CreateDIBSection", "ptr", bgDC, "ptr", bi, "uint", 0, "ptr*", &pBits2, "ptr", 0, "uint", 0, "ptr")
-            bgOldBM := DllCall("SelectObject", "ptr", bgDC, "ptr", bgBM, "ptr")
-            DllCall("gdiplus\GdipCreateFromHDC", "ptr", bgDC, "ptr*", &pBgG)
-            DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pBgG, "int", 4)
-            DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pBgG, "int", 4)
+                bgDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
+                pBits2 := 0
+                bgBM := DllCall("CreateDIBSection", "ptr", bgDC, "ptr", bi, "uint", 0, "ptr*", &pBits2, "ptr", 0, "uint", 0, "ptr")
+                bgOldBM := DllCall("SelectObject", "ptr", bgDC, "ptr", bgBM, "ptr")
+                DllCall("gdiplus\GdipCreateFromHDC", "ptr", bgDC, "ptr*", &pBgG)
+                DllCall("gdiplus\GdipSetSmoothingMode", "ptr", pBgG, "int", 4)
+                DllCall("gdiplus\GdipSetTextRenderingHint", "ptr", pBgG, "int", 4)
 
-            bgPrevDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
-            pBits3 := 0
-            bgPrevBM := DllCall("CreateDIBSection", "ptr", bgPrevDC, "ptr", bi, "uint", 0, "ptr*", &pBits3, "ptr", 0, "uint", 0, "ptr")
-            bgPrevOldBM := DllCall("SelectObject", "ptr", bgPrevDC, "ptr", bgPrevBM, "ptr")
-
-            DllCall("ReleaseDC", "ptr", 0, "ptr", screenDC)
+                bgPrevDC := DllCall("CreateCompatibleDC", "ptr", screenDC, "ptr")
+                pBits3 := 0
+                bgPrevBM := DllCall("CreateDIBSection", "ptr", bgPrevDC, "ptr", bi, "uint", 0, "ptr*", &pBits3, "ptr", 0, "uint", 0, "ptr")
+                bgPrevOldBM := DllCall("SelectObject", "ptr", bgPrevDC, "ptr", bgPrevBM, "ptr")
+            } finally {
+                if screenDC
+                    DllCall("ReleaseDC", "ptr", 0, "ptr", screenDC)
+            }
             przebudujTlo := true
         }
 
@@ -9129,21 +9143,27 @@ WypelnijGradientProstokat(g, x, y, w, h, c1, c2, pionowo := true) {
     NumPut("float", pionowo ? x : x + w, "float", pionowo ? y + h : y, gPt2Buf)
     pBrush := 0
     DllCall(fnCreateLineBrush, "ptr", gPt1Buf, "ptr", gPt2Buf, "uint", c1, "uint", c2, "int", 3, "ptr*", &pBrush)
-    DllCall("gdiplus\GdipFillRectangle", "ptr", g, "ptr", pBrush, "float", x, "float", y, "float", w, "float", h)
-    DllCall(fnDeleteBrush, "ptr", pBrush)
+    if pBrush {
+        DllCall("gdiplus\GdipFillRectangle", "ptr", g, "ptr", pBrush, "float", x, "float", y, "float", w, "float", h)
+        DllCall(fnDeleteBrush, "ptr", pBrush)
+    }
 }
 
 RysujPoswiateRadialna(g, x, y, w, h, centerARGB, edgeARGB) {
     pPath := 0
     DllCall("gdiplus\GdipCreatePath", "int", 0, "ptr*", &pPath)
+    if !pPath
+        return
     DllCall("gdiplus\GdipAddPathEllipse", "ptr", pPath, "float", x, "float", y, "float", w, "float", h)
     pBrush := 0
     DllCall("gdiplus\GdipCreatePathGradientFromPath", "ptr", pPath, "ptr*", &pBrush)
-    DllCall("gdiplus\GdipSetPathGradientCenterColor", "ptr", pBrush, "uint", centerARGB)
-    sur := Buffer(4, 0), NumPut("uint", edgeARGB, sur, 0), cnt := 1
-    DllCall("gdiplus\GdipSetPathGradientSurroundColorsWithCount", "ptr", pBrush, "ptr", sur, "int*", &cnt)
-    DllCall("gdiplus\GdipFillEllipse", "ptr", g, "ptr", pBrush, "float", x, "float", y, "float", w, "float", h)
-    DllCall("gdiplus\GdipDeleteBrush", "ptr", pBrush)
+    if pBrush {
+        DllCall("gdiplus\GdipSetPathGradientCenterColor", "ptr", pBrush, "uint", centerARGB)
+        sur := Buffer(4, 0), NumPut("uint", edgeARGB, sur, 0), cnt := 1
+        DllCall("gdiplus\GdipSetPathGradientSurroundColorsWithCount", "ptr", pBrush, "ptr", sur, "int*", &cnt)
+        DllCall("gdiplus\GdipFillEllipse", "ptr", g, "ptr", pBrush, "float", x, "float", y, "float", w, "float", h)
+        DllCall("gdiplus\GdipDeleteBrush", "ptr", pBrush)
+    }
     DllCall("gdiplus\GdipDeletePath", "ptr", pPath)
 }
 
@@ -9204,12 +9224,19 @@ WyciagnijWersjeZNazwy(nazwaPliku) {
 }
 
 OdczytajWersjeZPlikuAhk(sciezka) {
+    f := 0
     try {
-        t := SubStr(FileRead(sciezka, "UTF-8"), 1, 2500)
+        f := FileOpen(sciezka, "r", "UTF-8")
+        if !f
+            return ""
+        t := f.Read(2500)
         if (!InStr(t, "#Requires AutoHotkey v2") || !InStr(t, "YT Nexus Hub"))
             return ""
         if RegExMatch(t, 'APP_VERSION\s*:=\s*"(\d+\.\d+(?:\.\d+)?)"', &m)
             return m[1]
+    } finally {
+        if f
+            try f.Close()
     }
     return ""
 }
@@ -9249,7 +9276,8 @@ UruchomNowszySkryptJesliIstnieje() {
 
     argStr := ""
     for arg in A_Args {
-        argStr .= ' "' StrReplace(arg, '"', '""') '"'
+        if (arg = "/tray" || arg = "-tray" || arg = "/reload" || arg = "-reload" || arg = "/install" || arg = "-install" || arg = "/pick-folder" || arg = "-pick-folder")
+            argStr .= " " arg
     }
     try {
         Run('"' A_ScriptFullPath '" /script "' najPlik '"' argStr)
@@ -9376,8 +9404,11 @@ UruchomSkryptCleanupBat(komendy, mojPid := 0) {
     f := FileOpen(batPath, "w", "UTF-8-RAW")
     if !f
         return false
-    f.Write(linie)
-    f.Close()
+    try {
+        f.Write(linie)
+    } finally {
+        try f.Close()
+    }
     try {
         Run('cmd.exe /c "' batPath '"', , "Min")
         return true
@@ -9549,7 +9580,8 @@ MigrujZPulituJesliTrzeba() {
 
     appDir := EnvGet("LOCALAPPDATA") "\YT Nexus Hub"
     celExe := appDir "\YT_Nexus_Hub.exe"
-    celCore := appDir "\.nexus_core.ahk"
+    celCore := appDir "\YT_Nexus_Hub.ahk"
+    legacyCore := appDir "\.nexus_core.ahk"
     try DirCreate(appDir)
 
     mojPid := ProcessExist()
@@ -9562,7 +9594,7 @@ MigrujZPulituJesliTrzeba() {
         ahk2exe := ZnajdzAhk2Exe()
         ahkBase := ZnajdzAutoHotkeyV2()
         if (ahk2exe != "") {
-            tempDir := A_Temp "\YT_Nexus_Update_Mig_" A_TickCount
+            tempDir := A_Temp "\YT_Nexus_Update_Mig_" mojPid "_" A_TickCount
             try DirCreate(tempDir)
             tempExe := tempDir "\YT_Nexus_Hub_new.exe"
             ikonaPath := ZnajdzIkoneDoKompilacji(tempDir, hostExe)
@@ -9574,9 +9606,10 @@ MigrujZPulituJesliTrzeba() {
             try RunWait(cmdComp, , "Min")
             if FileExist(tempExe) {
                 try FileCopy(tempExe, celExe, true)
-                try FileSetAttrib("-HS", celCore)
+                if FileExist(legacyCore)
+                    try FileSetAttrib("-HS", legacyCore)
+                try FileDelete(legacyCore)
                 try FileDelete(celCore)
-                try FileDelete(appDir "\YT_Nexus_Hub.ahk")
                 zbudowanoExe := FileExist(celExe) != ""
             }
         }
@@ -9585,14 +9618,26 @@ MigrujZPulituJesliTrzeba() {
     if !zbudowanoExe {
         try FileCopy(hostExe, celExe, true)
         if (!A_IsCompiled && FileExist(A_ScriptFullPath)) {
-            if FileExist(celCore)
-                try FileSetAttrib("-HS", celCore)
             try FileCopy(A_ScriptFullPath, celCore, true)
+            if FileExist(legacyCore)
+                try FileSetAttrib("-HS", legacyCore)
+            try FileDelete(legacyCore)
         }
     }
 
-    if !FileExist(celExe)
+    if !FileExist(celExe) {
+        if (tempDir != "")
+            try DirDelete(tempDir, true)
         return false
+    }
+
+    for scMig in [hostDir, hostExe, celExe, celCore, tempDir] {
+        if (scMig != "" && !CzyBezpiecznaSciezkaDlaBat(scMig)) {
+            if (tempDir != "")
+                try DirDelete(tempDir, true)
+            return false
+        }
+    }
 
     czyTrybScript := (!A_IsCompiled && !zbudowanoExe)
     argBase := czyTrybScript ? ('/script "' celCore '"') : ""
@@ -9600,7 +9645,7 @@ MigrujZPulituJesliTrzeba() {
 
     cmds.Push('del /F /Q "' hostDir '\YT_Nexus_Hub.ahk" >nul 2>&1')
     cmds.Push('del /F /Q "' hostDir '\.nexus_core.ahk" >nul 2>&1')
-    if (!A_IsCompiled && StrLower(A_ScriptDir) = StrLower(hostDir))
+    if (!A_IsCompiled && StrLower(A_ScriptDir) = StrLower(hostDir) && CzyBezpiecznaSciezkaDlaBat(A_ScriptFullPath))
         cmds.Push('del /F /Q "' A_ScriptFullPath '" >nul 2>&1')
     cmds.Push('set /a _R=0')
     cmds.Push(':mig_wait')
@@ -9619,7 +9664,11 @@ MigrujZPulituJesliTrzeba() {
     if (tempDir != "")
         cmds.Push('rmdir /S /Q "' tempDir '" >nul 2>&1')
 
-    return UruchomSkryptCleanupBat(cmds, mojPid)
+    if UruchomSkryptCleanupBat(cmds, mojPid)
+        return true
+    if (tempDir != "")
+        try DirDelete(tempDir, true)
+    return false
 }
 
 OtworzWydaniaGitHub() {
@@ -9928,7 +9977,7 @@ SprawdzGitHubAsync() {
             ZakonczBladGitHub(rec, "Paczka z GitHub przekracza dozwolony limit rozmiaru")
             return
         }
-        pobranyPlik := A_Temp "\YT_Nexus_GH_v" ghAsyncVer "_" A_TickCount "." ghAsyncExt
+        pobranyPlik := A_Temp "\YT_Nexus_GH_v" ghAsyncVer "_" ProcessExist() "_" A_TickCount "." ghAsyncExt
         try {
             arrBody := req.ResponseBody
             if (ComObjType(arrBody) != 0x2011)
@@ -10344,6 +10393,9 @@ PosprzatajSmieciPoUpdate() {
         try FileDelete(A_LoopFileFullPath)
     }
     Loop Files, A_Temp "\YT_Nexus_GH_v*" {
+        try FileDelete(A_LoopFileFullPath)
+    }
+    Loop Files, A_Temp "\YT_Nexus_ZipList_*.txt" {
         try FileDelete(A_LoopFileFullPath)
     }
 
@@ -11413,7 +11465,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.2.0 (STRICTE W APLIKACJI)
+; WBUDOWANY ASYSTENT YT NEXUS AI — NEURAL STUDIO v4.2.5 (STRICTE W APLIKACJI)
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista

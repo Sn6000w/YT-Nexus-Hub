@@ -4,6 +4,12 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.2.5 — 2026-12-30
+- **Pełny audyt kodu źródłowego linijka po linijce (14 311 linii):**
+  - **Limity i spójność rejestru:** limit `500` filmów również przy dodawaniu w `DodajLubWybierzLink()`, ograniczenie `staryCnt <= 500` w `ZapiszUstawienia()`, ograniczenie długości `Item_Link`/`Item_Tytul` (`<= 512` zn.) i `dlugosc >= 0` w `WczytajUstawienia()` oraz górna granica współrzędnych `WinX`/`WinY < 32000`.
+  - **Bezpieczeństwo i pliki tymczasowe:** maskowanie nagłówków `x-goog-api-key` w `SanityzujLog()`, ograniczony odczyt pierwszych `2500` znaków w `OdczytajWersjeZPlikuAhk()`, biała lista flag CLI w `UruchomNowszySkryptJesliIstnieje()`, `try ... finally Close()` w `UruchomSkryptCleanupBat()`, `PID` w nazwie tymczasowego pobierania GitHub oraz usuwanie pozostałości `YT_Nexus_ZipList_*.txt` w `PosprzatajSmieciPoUpdate()`.
+  - **Migracja z Pulpitu:** `MigrujZPulituJesliTrzeba()` używa teraz jawnego `YT_Nexus_Hub.ahk` zamiast `.nexus_core.ahk`, dodaje `PID` do `tempDir`, waliduje ścieżki przed uruchomieniem skryptu czyszczącego i usuwa `tempDir` przy wcześniejszym wyjściu lub błędzie.
+  - **Stabilność GDI+ i Audio:** natychmiastowe `waveOutUnprepareHeader` przy błędzie `waveOutWrite`, dodany warunek `!bgPrevDC` i `try ... finally ReleaseDC` w `ZmienRozmiarBuforow()` oraz zabezpieczenia przed pustym uchwytem w `WypelnijGradientProstokat()` i `RysujPoswiateRadialna()`.
 ## v4.2.0 — 2026-12-30
 - **Wycieki i bezpieczeństwo w rdzeniu AHK v2:** zamknięto wycieki strumieni COM `ADODB.Stream` (`try ... finally Close()`) i dodano limit rozmiaru odpowiedzi (`Content-Length` + `SafeArray`) w `WyciagnijTekstUTF8ZResponse()` oraz `TekstNaBajtyUTF8()`, zwalnianie uchwytów `hGdipLib`/`hMsimgLib` po `GdiplusShutdown`, unikalne nazwy plików tymczasowych (`PID + TickCount`), limit długości linii w `UruchomSkryptCleanupBat()`, limit zasobów ikony w `WyciagnijIkoneZExe()` (`<= 64` ikon, `<= 16 MB`) oraz usunięto nieużywaną funkcję `PoliczOstrzezeniaWKonsoli()`.
 - **Pewniejsze aktualizacje i deinstalacja:** zachowywanie rzeczywistego kodu HTTP (`404`/`429`/`503`) w `SprawdzOdpowiedzGeminiAsync()` przy odpowiedziach nie-JSON, zabezpieczenie `OdinstalujAplikacjeZGUI()` przed usunięciem folderu `YT Nexus Updates`, jawny plik `YT_Nexus_Hub.ahk` zamiast `.nexus_core.ahk` w awaryjnej aktualizacji, walidacja `docelowyAhk` przed startem skryptu aktualizacji oraz czyszczenie starych paczek ZIP tylko na najwyższym poziomie folderu aktualizacji.

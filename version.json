@@ -1,7 +1,7 @@
 {
-  "version": "4.2.0",
-  "tag": "v4.2.0",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.2.0.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.2.0.ahk",
-  "changelog": "Wydanie v4.2.0: zamkniete wycieki strumieni ADODB.Stream i uchwytow bibliotek, zachowanie kodow HTTP w fallbacku Gemini, bezpieczniejsza deinstalacja i czyszczenie paczek ZIP, poprawiony instalator .iss i Odinstaluj_YT_Nexus.bat (OneDrive Desktop)."
+  "version": "4.2.5",
+  "tag": "v4.2.5",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.2.5.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.2.5.ahk",
+  "changelog": "Wydanie v4.2.5: pelny audyt linijka po linijce (14 311 linii) — domkniete limity bazy YT (500), bezpieczny odczyt naglowka .ahk (2500 zn.), jawny YT_Nexus_Hub.ahk przy migracji, sprzatanie tempDir i ZipList, walidacja flag CLI, maskowanie x-goog-api-key oraz oslony GDI+ i waveOut."
 }
