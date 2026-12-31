@@ -4,6 +4,20 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.5.5 — 2026-12-31
+- **Nowy, działający i przyjazny silnik AI (`Gemini` + `Ollama` + tryb lokalny):**
+  - Zaktualizowano domyślne modele Gemini API do aktualnych **`gemini-3.5-flash-lite`** (szybki) i **`gemini-3.8-flash`** (dokładny), usunięto wyłączony fallback `gemini-2.0-flash`, usunięto przestarzały parametr `temperature` i zwiększono `maxOutputTokens` do `4096` (z automatyczną migracją starych zapisów `2.5` / `2.0`).
+  - Wprowadzono pełny, rekurencyjny parser JSON (`JsonParsuj`) — eliminuje fałszywe błędy przy słowach `"error"`/`"message"` w odpowiedzi, wyciek myśli modelu (`"thought": true`) oraz brak obsługi `\b`/`\f`.
+  - Bezpieczna obsługa klucza Gemini (nie podmienia klucza ze schowka bez otwarcia okna i potwierdzenia), dłuższy timeout dla lokalnej Ollamy (`90 s`), sprawdzanie `aiApiGen` przed zapisaniem odpowiedzi oraz sanityzacja logów przed wysłaniem do AI.
+  - Poprawiono polskie komendy głosowe/tekstowe (`(*UCP)` dla `ścisz`, `podgłoś`, `powiadomienia off`, `wyłącz dźwięki`, `hud wyłącz`, `odpal L`, `100%` przezroczystości, pytania typu „jak działa…” nie zmieniają już ustawień) oraz kalkulator (`.5 + .5`, notacja wykładnicza, `ile to 2+2?`, `^`, `100 * 20%`, walidacja sekund `< 60`).
+  - Natychmiastowe wykonywanie kalkulatora i prostych komend lokalnie (nawet przy podłączonym Gemini/Ollama), poprawione skanowanie aktualizacji w AI (`nexus` + najwyższy SemVer), `else if` w diagnozie błędów oraz przyjaźniejsze komunikaty.
+- **Poprawione i przyjaźniejsze `Zgłoś problem` (GitHub Issues, zero IP):**
+  - Naprawiono limit długości URL (`2048` → `7500` dla `github-issue`), dzięki czemu zgłoszenia z polskimi znakami i `Logi: ON` poprawnie otwierają formularz w przeglądarce.
+  - Zachowane podziały wierszy w opisie (`SanityzujTekstWieloliniowy`), poprawne maskowanie ścieżek użytkownika ze spacjami, ochrona bloków Markdown ```` ``` ````, trafne rozpoznawanie Windows 11, czyste kopiowanie treści oraz bardziej naturalne teksty.
+- **Podgląd listy zmian w aplikacji:**
+  - Kliknięcie numeru wersji **`v4.5.5`** w górnym pasku otwiera elegancki podgląd historii wszystkich wydań z GitHuba (`v3.7.0 → v4.5.5`) z przyciskiem przejścia do zakładki **Releases**.
+- **Poprawki dokumentacji i instalatora:** `NazwaPrzegladarki("opera")` → `"Opera / GX / Air"`, sprostowanie `README.md` (`Y / R / L` konfigurowalne, `Ctrl+Alt+N` stałe; rola `.bat`), uzupełnione `[InstallDelete]` w `.iss` oraz polskie znaki w `version.json`.
+
 ## v4.5.0 — 2026-12-31
 - **Obsługa nazewnictwa `YT Nexus <WERSJA> - <Wariant>.zip` i porządki w wersjonowaniu:**
   - Usprawniono spójność skanowania lokalnego folderu aktualizacji oraz podbito wersję wydania do `v4.5.0`.

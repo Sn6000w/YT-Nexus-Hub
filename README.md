@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.5.0" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.5.5" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -37,7 +37,7 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 - **Losowy moment na YouTube** — jednym skrótem przenosi do losowej sekundy wybranego filmu lub filmu z Twojej listy (z zakresem procentowym i pomijaniem intra/outra).
 - **Blokada komputera 1 kliknięciem** — przełącza lub minimalizuje okno, zatrzymuje audio, ustawia głośność i blokuje system Windows.
 - **Nowoczesny interfejs i motywy** — płynny, bezramkowy wygląd z 4 gotowymi motywami (*Aurora*, *Emerald*, *Crimson*, *Arctic*) oraz kreatorem własnych kolorów.
-- **Wbudowany asystent AI** — pomaga w obsłudze aplikacji po polsku, sprawdza stan otwartych kart, ma kalkulator z przeliczaniem czasu, pozwala przygotować jawne zgłoszenie błędu lub pomysłu przez GitHub Issues (bez zbierania IP i bez wysyłania danych w tle) i opcjonalnie łączy się z Gemini API lub lokalną Ollamą.
+- **Wbudowany asystent AI** — pomaga w obsłudze aplikacji po polsku, sprawdza stan otwartych kart, ma kalkulator (w tym procenty i przeliczanie czasu), podgląd listy zmian po kliknięciu numeru wersji, jawny formularz **Zgłoś problem** (GitHub Issues, bez zbierania IP i bez wysyłania danych w tle) oraz opcjonalne połączenie z Gemini API (`gemini-3.5-flash-lite` / `gemini-3.8-flash`) lub lokalną Ollamą.
 - **Czysty Pulpit** — instaluje się w `%LocalAppData%\YT Nexus Hub` i zostawia na Pulpicie tylko jeden skrót z ikoną.
 - **Pełne wsparcie dla polskich znaków** — prawy `Alt` (`AltGr`: `ą ć ę ł ń ó ś ź ż`) nigdy nie uruchamia skrótów.
 - **Prywatność i bezpieczeństwo** — opcjonalny klucz Gemini API szyfrowany przez Windows DPAPI, maskowany w polu wpisywania i wysyłany wyłącznie przez `HTTPS / TLS 1.2+`.
@@ -53,7 +53,7 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 | `Ctrl + Alt + L` | **Blokada 1-klik** | Pauzuje audio, ustawia głośność i blokuje Windows |
 | `Ctrl + Alt + N` | **Pokaż / ukryj okno** | Chowa lub przywraca okno aplikacji z zasobnika |
 
-*Wszystkie skróty można wygodnie zmienić wewnątrz aplikacji.*
+*Skróty `Y`, `R` i `L` można wygodnie zmienić wewnątrz aplikacji; skrót `Ctrl + Alt + N` (pokaż / ukryj okno) jest stały.*
 
 **Obsługiwane przeglądarki:** Opera / GX / Air, Chrome, Edge, Brave, Firefox.<br/>
 **Obsługiwane serwisy:** YouTube, Netflix, Prime Video, HBO Max, Disney+, LearningApps, Wordwall, Quizlet.
@@ -64,9 +64,9 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 1. Zainstaluj bezpłatny, oficjalnie podpisany cyfrowo **[AutoHotkey v2](https://www.autohotkey.com/)**.
 2. Pobierz najnowszy plik ZIP ze strony **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** i rozpakuj archiwum.
-3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.5.0.ahk`** (albo uruchom lekki `Zainstaluj_YT_Nexus.bat`, który odpali ten sam skrypt z parametrem `/install`). Ikona aplikacji (`yt_nexus.ico`) znajduje się w tej samej paczce i jest automatycznie używana w zasobniku, na pasku zadań i na skrótach.
+3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.5.5.ahk`** (albo uruchom lekki `Zainstaluj_YT_Nexus.bat`, który odpali ten sam skrypt z parametrem `/install`). Ikona aplikacji (`yt_nexus.ico`) znajduje się w tej samej paczce (7 plików) i jest automatycznie używana w zasobniku, na pasku zadań i na skrótach.
 
-> **Wymagania:** Windows 10 lub Windows 11 + bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**. Wszystkie pliki `.bat` w paczce (`Zainstaluj_YT_Nexus.bat`, `Ustaw_Folder_Update.bat`) są lekkimi launcherami — nie zawierają PowerShella, `reg add`, `taskkill` ani kompilacji `.exe` w `%TEMP%`.
+> **Wymagania:** Windows 10 lub Windows 11 + bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**. Launchery `Zainstaluj_YT_Nexus.bat` i `Ustaw_Folder_Update.bat` są lekkie — nie zawierają PowerShella, `reg add`, `taskkill` ani kompilacji `.exe` w `%TEMP%` (pełne czyszczenie i zamykanie procesów wykonuje wyłącznie `Odinstaluj_YT_Nexus.bat`).
 
 ---
 
@@ -97,7 +97,7 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 Projekt jest **w 100% otwarty** — cały kod źródłowy leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing) i legalnie korzysta ze skrótów klawiszowych (`InstallKeybdHook`), niektóre skanery heurystyczne (np. Bitdefender, Malwarebytes) potrafią zgłosić **fałszywy alarm**.
 
-W wersjach **v4.1.0–v4.5.0** usunęliśmy z `Zainstaluj_YT_Nexus.bat` i `Ustaw_Folder_Update.bat` PowerShella, `reg add`, `taskkill`, `attrib` oraz kompilowanie `.exe` w `%TEMP%`. Najpewniejszym sposobem jest uruchamianie pliku `.ahk` przez oficjalnie podpisany **`AutoHotkey64.exe`**. Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do jego producenta (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
+W wersjach **v4.1.0–v4.5.5** usunęliśmy z `Zainstaluj_YT_Nexus.bat` i `Ustaw_Folder_Update.bat` PowerShella, `reg add`, `taskkill`, `attrib` oraz kompilowanie `.exe` w `%TEMP%`. Najpewniejszym sposobem jest uruchamianie pliku `.ahk` przez oficjalnie podpisany **`AutoHotkey64.exe`**. Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do jego producenta (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
 
 </details>
 

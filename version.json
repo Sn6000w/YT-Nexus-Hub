@@ -1,7 +1,7 @@
 {
-  "version": "4.5.0",
-  "tag": "v4.5.0",
-  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.5.0.zip",
-  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.5.0.ahk",
-  "changelog": "Wydanie v4.5.0: odswiezenie wersji i usprawnienia lokalnego folderu aktualizacji."
+  "version": "4.5.5",
+  "tag": "v4.5.5",
+  "download_url": "https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest/download/YT.Nexus.4.5.5.zip",
+  "ahk_url": "https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/source/YouTube%20NEXUS%20Hub%20-%20YT%20Random%20TIME%20v4.5.5.ahk",
+  "changelog": "Wydanie v4.5.5: zaktualizowane modele Gemini (3.5 Flash-Lite / 3.8 Flash), pelny parser JSON, naprawiony kalkulator i polskie komendy AI, dzialajace Zglos problem (URL do 7500 zn. + wieloliniowy opis) oraz podglad listy zmian wszystkich wydan GitHub w aplikacji."
 }

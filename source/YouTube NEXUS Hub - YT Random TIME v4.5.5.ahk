@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.5.0.0
-;@Ahk2Exe-SetProductVersion 4.5.0.0
+;@Ahk2Exe-SetVersion 4.5.5.0
+;@Ahk2Exe-SetProductVersion 4.5.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.5.0"
+APP_VERSION := "4.5.5"
 APP_EDITION := ""
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
@@ -318,7 +318,7 @@ winBazX := 0
 winBazY := 0
 winMaPozycje := false
 optGeminiApiKey := ""
-optGeminiModel := "gemini-2.5-flash" ; "gemini-2.5-flash" lub "gemini-2.5-pro"
+optGeminiModel := "gemini-3.5-flash-lite" ; "gemini-3.5-flash-lite" lub "gemini-3.8-flash"
 
 WczytajUstawienia()
 
@@ -574,7 +574,7 @@ animTgl := Map(
 )
 
 animHover := Map(
-    "btnMotyw", 0.0, "btnMotywEdit", 0.0,
+    "btnVersion", 0.0, "btnMotyw", 0.0, "btnMotywEdit", 0.0,
     "navY", 0.0, "navR", 0.0, "navL", 0.0, "navAuto", 0.0,
     "btnMin", 0.0, "btnMax", 0.0, "btnCloseBg", 0.0, "btnKill", 0.0, "btnUpdateSrc", 0.0, "btnUpdateDir", 0.0, "btnUpdate", 0.0,
     "keyY", 0.0, "cardY", 0.0,
@@ -1535,7 +1535,7 @@ PrzelaczPrzegladarke() {
 
 NazwaPrzegladarki(kod) {
     switch kod {
-        case "opera":   return "Opera / GX"
+        case "opera":   return "Opera / GX / Air"
         case "chrome":  return "Chrome"
         case "edge":    return "Edge"
         case "brave":   return "Brave"
@@ -1867,15 +1867,18 @@ CzyBezpiecznaSciezkaDlaBat(sciezka) {
 
 CzyDozwolonyUrlSieciowy(url, tryb) {
     u := Trim(String(url))
-    if (u = "" || StrLen(u) > 2048)
+    maxLen := (tryb = "github-issue") ? 7500 : 2048
+    if (u = "" || StrLen(u) > maxLen)
         return false
     if RegExMatch(u, "[\x00-\x20\x7F]")
         return false
     switch tryb {
         case "github":
             return (RegExMatch(u, "i)^https://(?:api\.github\.com/repos/Sn6000w/YT-Nexus-Hub/|raw\.githubusercontent\.com/Sn6000w/YT-Nexus-Hub/|github\.com/Sn6000w/YT-Nexus-Hub/|objects\.githubusercontent\.com/|release-assets\.githubusercontent\.com/)") != 0)
+        case "github-issue":
+            return (RegExMatch(u, "i)^https://github\.com/Sn6000w/YT-Nexus-Hub/issues/new\?") != 0)
         case "gemini":
-            return (RegExMatch(u, "i)^https://generativelanguage\.googleapis\.com/v1beta/models/gemini-(?:2\.5-flash|2\.5-pro|2\.0-flash):generateContent$") != 0)
+            return (RegExMatch(u, "i)^https://generativelanguage\.googleapis\.com/v1beta/models/gemini-(?:3\.5-flash-lite|3\.8-flash|2\.5-flash-lite):generateContent$") != 0)
         case "ollama":
             return (RegExMatch(u, "i)^http://(?:127\.0\.0\.1|localhost):11434/api/chat$") != 0)
         case "youtube":
@@ -5656,8 +5659,12 @@ WczytajUstawienia() {
         optGeminiApiKey := ""
     }
     try optGeminiModel := Trim(RegRead(regUstawienia, "GeminiModel"))
-    if (optGeminiModel != "gemini-2.5-pro")
-        optGeminiModel := "gemini-2.5-flash"
+    if (optGeminiModel = "gemini-2.5-pro" || optGeminiModel = "gemini-3.8-flash")
+        optGeminiModel := "gemini-3.8-flash"
+    else if (optGeminiModel = "gemini-2.5-flash-lite")
+        optGeminiModel := "gemini-2.5-flash-lite"
+    else
+        optGeminiModel := "gemini-3.5-flash-lite"
     try optUpdateZrodlo := StrLower(Trim(RegRead(regUstawienia, "UpdateZrodlo")))
     if (optUpdateZrodlo != "zip")
         optUpdateZrodlo := "github"
@@ -6452,6 +6459,14 @@ OnWM_KeyDown(wParam, lParam, msg, hwnd) {
         }
         return
     }
+    if (modalTryb = "changelog") {
+        if (wParam = 27) {
+            OdtworzDzwiekUI("click")
+            ZamknijModalOverlay(false)
+            return 0
+        }
+        return
+    }
     if (modalTryb = "ai") {
         czyWAI := (hwnd = okno.Hwnd || (aiPoleWejscie && hwnd = aiPoleWejscie.Hwnd) || (aiPoleWynik && hwnd = aiPoleWynik.Hwnd))
         if czyWAI {
@@ -6909,7 +6924,7 @@ OnWM_RButtonDown(wParam, lParam, msg, hwnd) {
 OnWM_MouseWheel(wParam, lParam, msg, hwnd) {
     global okno, logLista, logScroll, mouseLX, mouseLY, ui, uiScale, uiOffY, modalTryb
     global aiPoleWejscie, aiPoleWynik
-    if (modalTryb = "ai" && aiPoleWejscie && aiPoleWynik) {
+    if ((modalTryb = "ai" || modalTryb = "changelog") && aiPoleWejscie && aiPoleWynik) {
         czyAiWheel := (hwnd = okno.Hwnd || hwnd = aiPoleWejscie.Hwnd || hwnd = aiPoleWynik.Hwnd)
         if czyAiWheel {
             deltaA := (wParam >> 16) & 0xFFFF
@@ -7152,6 +7167,14 @@ ObsluzKlikModala(mx, my) {
         ObsluzKlikModalaAI(mId, mx, my)
     } else if (modalTryb = "aiKey") {
         ObsluzKlikModalaKluczAI(mId)
+    } else if (modalTryb = "changelog") {
+        if (mId = "chgClose") {
+            OdtworzDzwiekUI("click")
+            ZamknijModalOverlay(false)
+        } else if (mId = "chgGitHub") {
+            OdtworzDzwiekUI("click")
+            OtworzWydaniaGitHub()
+        }
     }
     return 0
 }
@@ -7209,6 +7232,7 @@ OnWM_LButtonDown(wParam, lParam, msg, hwnd) {
         case "keyR":                     RozpocznijNagrywanieSkrotu("R")
         case "keyL":                     RozpocznijNagrywanieSkrotu("L")
         case "navAuto", "optAutostart":  PrzelaczOpcje("autostart")
+        case "btnVersion":               OtworzOknoChangelog()
         case "btnMin":                   MinimalizujNaPasek()
         case "btnMax":                   PrzelaczMaksymalizacjeOkna()
         case "btnCloseBg":               SchowajDoTla(false)
@@ -7668,6 +7692,7 @@ ObliczUkladUI(cw, ch) {
     }
 
     hitboxes := [
+        { id: "btnVersion",    x: verX,             y: 21,              w: 46,              h: 24 },
         { id: "btnMotyw",      x: motywX,           y: 20,              w: motywW,          h: 26 },
         { id: "btnMotywEdit",  x: motywEditX,       y: 20,              w: motywEditW,      h: 26 },
         { id: "navY",          x: navYX,            y: 20,              w: navItemW,        h: 26 },
@@ -8035,10 +8060,11 @@ RenderUI(trybSzybki := false) {
     RysujTekst(pG, "YT",    ui.brandX,      19, 28, 28, czcionki["brand"], akcentBrand, formaty["leftM"])
     RysujTekst(pG, "Nexus", ui.brandX + 23, 19, 58, 28, czcionki["brand"], 0xFFFFFFFF,  formaty["leftM"])
 
-    RysujZaokraglonyGradientRect(pG, ui.verX, 22, 46, 22, 11,
-        (0xA5 << 24) | (pal.accent1 & 0xFFFFFF),
-        (0xA5 << 24) | (pal.accent2 & 0xFFFFFF), 0x65FFFFFF, 0.9)
-    RysujTekst(pG, "v" APP_VERSION, ui.verX, 22, 46, 22, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
+    hVer := animHover["btnVersion"]
+    RysujZaokraglonyGradientRect(pG, ui.verX, 22 - 0.8 * hVer, 46, 22, 11,
+        MieszajKolor((0xA5 << 24) | (pal.accent1 & 0xFFFFFF), (0xE8 << 24) | (pal.accent1 & 0xFFFFFF), hVer),
+        MieszajKolor((0xA5 << 24) | (pal.accent2 & 0xFFFFFF), (0xE8 << 24) | (pal.accent2 & 0xFFFFFF), hVer), 0x70FFFFFF, 0.9)
+    RysujTekst(pG, "v" APP_VERSION, ui.verX, 22 - 0.8 * hVer, 46, 22, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
 
     hMotyw := animHover["btnMotyw"]
     lMotyw := -1.3 * hMotyw
@@ -8970,6 +8996,8 @@ RysujModalOverlay(g, pal, pulse, mixA) {
         RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs)
     } else if (modalTryb = "aiKey") {
         RysujModalKluczAI(g, pal, pulse, mixA, eased, hovOf, hbs)
+    } else if (modalTryb = "changelog") {
+        RysujModalChangelog(g, pal, pulse, mixA, eased, hovOf, hbs)
     }
 
     modalHitboxes := hbs
@@ -11006,7 +11034,7 @@ PosprzatajGrafike(*) {
     global gdipToken, gdipLoaded, memDC, memBM, memOldBM, pG, hGdipLib, hMsimgLib
     global bgDC, bgBM, bgOldBM, pBgG, bgPrevDC, bgPrevBM, bgPrevOldBM, pSharedBrush, pSharedPen, pSharedPath
     global czcionki, formaty, pCardRightPath, pThumbPath, pConsoleClipPath, cursorSprite, hudGui
-    global szybkiTimerAktywny, zapisanoPrzyWyjsciu, fadeAktywny
+    global szybkiTimerAktywny, zapisanoPrzyWyjsciu, fadeAktywny, aiPoleKlucz
     global optZapamietajStan, aktywnyY, aktywnyR, aktywnyL, hWinIconBig, hWinIconSmall
 
     SetTimer(InicjalizujDzwiekiUIKrok, 0)
@@ -11640,7 +11668,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.5.0
+; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.5.5
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
@@ -12030,6 +12058,314 @@ JsonEscape(tekst) {
     return out
 }
 
+JsonParsuj(src) {
+    if (Trim(String(src)) = "")
+        return ""
+    pos := 1
+    len := StrLen(src)
+    try return JsonCzytajWartosc(src, &pos, len, 0)
+    return ""
+}
+
+JsonPominSpacje(src, &pos, len) {
+    while (pos <= len) {
+        ch := Ord(SubStr(src, pos, 1))
+        if (ch = 32 || ch = 9 || ch = 10 || ch = 13)
+            pos += 1
+        else
+            break
+    }
+}
+
+JsonCzytajWartosc(src, &pos, len, depth) {
+    if (depth > 32)
+        throw Error("JSON depth limit")
+    JsonPominSpacje(src, &pos, len)
+    if (pos > len)
+        throw Error("JSON EOF")
+    ch := SubStr(src, pos, 1)
+    if (ch = "{")
+        return JsonCzytajObiekt(src, &pos, len, depth + 1)
+    if (ch = "[")
+        return JsonCzytajTablice(src, &pos, len, depth + 1)
+    if (ch = '"')
+        return JsonCzytajString(src, &pos, len)
+    if (SubStr(src, pos, 4) = "true") {
+        pos += 4
+        return true
+    }
+    if (SubStr(src, pos, 5) = "false") {
+        pos += 5
+        return false
+    }
+    if (SubStr(src, pos, 4) = "null") {
+        pos += 4
+        return ""
+    }
+    if RegExMatch(src, "A)-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?", &mn, pos) {
+        pos += mn.Len
+        return Number(mn[0])
+    }
+    throw Error("JSON unexpected char at " pos)
+}
+
+JsonCzytajObiekt(src, &pos, len, depth) {
+    obj := Map()
+    obj.CaseSense := "On"
+    pos += 1
+    JsonPominSpacje(src, &pos, len)
+    if (pos <= len && SubStr(src, pos, 1) = "}") {
+        pos += 1
+        return obj
+    }
+    while (pos <= len) {
+        JsonPominSpacje(src, &pos, len)
+        if (SubStr(src, pos, 1) != '"')
+            throw Error("JSON expected key")
+        k := JsonCzytajString(src, &pos, len)
+        JsonPominSpacje(src, &pos, len)
+        if (SubStr(src, pos, 1) != ":")
+            throw Error("JSON expected colon")
+        pos += 1
+        v := JsonCzytajWartosc(src, &pos, len, depth)
+        obj[k] := v
+        JsonPominSpacje(src, &pos, len)
+        nxt := SubStr(src, pos, 1)
+        if (nxt = "}") {
+            pos += 1
+            return obj
+        }
+        if (nxt != ",")
+            throw Error("JSON expected comma")
+        pos += 1
+    }
+    throw Error("JSON unterminated object")
+}
+
+JsonCzytajTablice(src, &pos, len, depth) {
+    arr := []
+    pos += 1
+    JsonPominSpacje(src, &pos, len)
+    if (pos <= len && SubStr(src, pos, 1) = "]") {
+        pos += 1
+        return arr
+    }
+    while (pos <= len) {
+        arr.Push(JsonCzytajWartosc(src, &pos, len, depth))
+        JsonPominSpacje(src, &pos, len)
+        nxt := SubStr(src, pos, 1)
+        if (nxt = "]") {
+            pos += 1
+            return arr
+        }
+        if (nxt != ",")
+            throw Error("JSON expected comma in array")
+        pos += 1
+    }
+    throw Error("JSON unterminated array")
+}
+
+JsonCzytajString(src, &pos, len) {
+    pos += 1
+    out := ""
+    while (pos <= len) {
+        ch := SubStr(src, pos, 1)
+        if (ch = '"') {
+            pos += 1
+            return out
+        }
+        if (ch = "\") {
+            pos += 1
+            esc := SubStr(src, pos, 1)
+            switch esc {
+                case '"': out .= '"'
+                case "\": out .= "\"
+                case "/": out .= "/"
+                case "b": out .= Chr(8)
+                case "f": out .= Chr(12)
+                case "n": out .= "`n"
+                case "r": out .= "`r"
+                case "t": out .= "`t"
+                case "u":
+                    hx := SubStr(src, pos + 1, 4)
+                    if RegExMatch(hx, "i)^[0-9a-f]{4}$") {
+                        cp := Integer("0x" hx)
+                        if (cp >= 0xD800 && cp <= 0xDBFF && SubStr(src, pos + 5, 2) = "\u") {
+                            hx2 := SubStr(src, pos + 7, 4)
+                            if RegExMatch(hx2, "i)^[0-9a-f]{4}$") {
+                                cp2 := Integer("0x" hx2)
+                                if (cp2 >= 0xDC00 && cp2 <= 0xDFFF) {
+                                    fullCp := 0x10000 + ((cp - 0xD800) << 10) + (cp2 - 0xDC00)
+                                    out .= Chr(fullCp)
+                                    pos += 11
+                                    continue
+                                }
+                            }
+                        }
+                        out .= Chr(cp)
+                        pos += 5
+                        continue
+                    }
+                    out .= "\u"
+                default: out .= esc
+            }
+            pos += 1
+        } else {
+            out .= ch
+            pos += 1
+        }
+    }
+    throw Error("JSON unterminated string")
+}
+
+PobierzTekstChangelog() {
+    txt := "HISTORIA ZMIAN — YOUTUBE NEXUS HUB (WSZYSTKIE WYDANIA GITHUB)`r`n"
+    txt .= "============================================================`r`n`r`n"
+    txt .= "v4.5.5 (2026-12-31)`r`n"
+    txt .= "  • Nowy silnik AI: modele gemini-3.5-flash-lite / gemini-3.8-flash, pełny parser JSON (zero wycieku myśli), dłuższy timeout Ollamy (90 s).`r`n"
+    txt .= "  • Naprawione polskie komendy ((*UCP) dla ścisz/podgłoś/dźwięki/hud) i kalkulator (.5, potęgi ^, procenty, pytania).`r`n"
+    txt .= "  • Naprawione Zgłoś problem (URL do 7500 zn., wieloliniowe opisy, Windows 11, bezpieczniejsza anonimizacja).`r`n"
+    txt .= "  • Podgląd historii wszystkich wydań GitHub po kliknięciu numeru wersji w górnym pasku.`r`n`r`n"
+    txt .= "v4.5.0 (2026-12-31)`r`n"
+    txt .= "  • Spójność skanowania lokalnego folderu aktualizacji oraz nazewnictwa wariantów paczek ZIP.`r`n`r`n"
+    txt .= "v4.4.5 (2026-12-31)`r`n"
+    txt .= "  • Rozpoznawanie edycji i deterministyczny priorytet lokalnych paczek ZIP tej samej wersji (bez pętli przeładowań).`r`n`r`n"
+    txt .= "v4.4.0 (2026-12-30)`r`n"
+    txt .= "  • Wielowarstwowa ikona yt_nexus.ico (16–256 px) w paczce ZIP (7 plików), w instalatorze, zasobniku, autostarcie i oknie (WM_SETICON).`r`n`r`n"
+    txt .= "v4.3.5 (2026-12-30)`r`n"
+    txt .= "  • Uproszczone 3-zakładkowe AI Studio dla użytkowników (Asystent, Diagnoza, Zgłoś problem — zero zbierania IP, zero funkcji dev).`r`n`r`n"
+    txt .= "v4.3.0 (2026-12-30)`r`n"
+    txt .= "  • Audyt kodu: ochrona SSRF, czyszczenie pola klucza API, UplyneloMs(), bezpieczne operacje schowka i osłony GDI+.`r`n`r`n"
+    txt .= "v4.2.5 (2026-12-30)`r`n"
+    txt .= "  • Limity bazy YT (<=500), maskowanie x-goog-api-key, migracja z Pulpitu do YT_Nexus_Hub.ahk, poprawki waveOut.`r`n`r`n"
+    txt .= "v4.2.0 (2026-12-29)`r`n"
+    txt .= "  • Zamknięte wycieki ADODB.Stream i bibliotek GDI+, bezpieczniejszy deinstalator i aktualizacje.`r`n`r`n"
+    txt .= "v4.1.5 (2026-12-29)`r`n"
+    txt .= "  • Lekki Ustaw_Folder_Update.bat (natywny wybór folderu /pick-folder w AutoHotkey v2, bez PowerShell i reg add).`r`n`r`n"
+    txt .= "v4.1.0 (2026-12-29)`r`n"
+    txt .= "  • Lekki Zainstaluj_YT_Nexus.bat i natywna instalacja /install przez podpisany AutoHotkey64.exe.`r`n`r`n"
+    txt .= "v4.0.5 (2026-12-29)`r`n"
+    txt .= "  • Limit 150 MB rozpakowanego ZIP, ochrona przed podwójnym zwolnieniem czcionki GDI+, walidacja klucza API.`r`n`r`n"
+    txt .= "v4.0.0 (2026-12-29)`r`n"
+    txt .= "  • Przejście numeracji z v3.9.5 na v4.0.0 i ujednolicenie nazw wszystkich plików.`r`n`r`n"
+    txt .= "v3.9.5 (2026-12-29)`r`n"
+    txt .= "  • Szyfrowanie klucza API przez Windows DPAPI, wymuszone HTTPS / TLS 1.2+, ochrona ZIP-Slip i czystsze repozytorium.`r`n`r`n"
+    txt .= "v3.9.0 (2026-12-28)`r`n"
+    txt .= "  • Repozytorium aktualizacji ustawione fabrycznie i zablokowane na Sn6000w/YT-Nexus-Hub.`r`n`r`n"
+    txt .= "v3.8.5 (2026-12-27)`r`n"
+    txt .= "  • Automatyczna naprawa starego wpisu repozytorium w rejestrze (brak HTTP 404 po migracji z v3.6.5).`r`n`r`n"
+    txt .= "v3.8.0 (2026-12-27)`r`n"
+    txt .= "  • Uproszczony instalator i aktualizacje przez wbudowane tar.exe oraz odświeżone README.`r`n`r`n"
+    txt .= "v3.7.5 (2026-12-27)`r`n"
+    txt .= "  • Publikacja gotowych paczek ZIP bezpośrednio w zakładce GitHub Releases.`r`n`r`n"
+    txt .= "v3.7.0 (2026-12-27)`r`n"
+    txt .= "  • Poprawki ścieżek ze spacjami, rozpoznawania wersji .exe oraz pierwsze podłączenie aktualizacji GitHub."
+    return txt
+}
+
+OtworzOknoChangelog() {
+    global okno, poleLink, aiPoleWejscie, aiPoleWynik, aiPoleKlucz, oknoOtwarte, oknoZminimalizowane
+    global modalTryb, modalZamykanie, modalAnim, modalHoverId, modalHoverAnim, nagrywanieSkrotu, ostatniInterwalAnim
+    if (nagrywanieSkrotu != "")
+        AnulujNagrywanieSkrotu()
+    if (!oknoOtwarte || oknoZminimalizowane)
+        PokazOknoPlynnie(true)
+    OdtworzDzwiekUI("click")
+    modalTryb := "changelog"
+    modalZamykanie := false
+    modalAnim := 0.08
+    modalHoverId := ""
+    modalHoverAnim := Map()
+    try DllCall("ShowWindow", "ptr", poleLink.Hwnd, "int", 0)
+    if aiPoleWejscie
+        try DllCall("ShowWindow", "ptr", aiPoleWejscie.Hwnd, "int", 0)
+    if aiPoleKlucz {
+        try aiPoleKlucz.Value := ""
+        try DllCall("ShowWindow", "ptr", aiPoleKlucz.Hwnd, "int", 0)
+    }
+    pal := PobierzPaleteMotywu()
+    if aiPoleWynik {
+        try aiPoleWynik.Opt("+Background" ArgbNaHex6(pal.bg1))
+        aiPoleWynik.Value := PobierzTekstChangelog()
+        geo := ObliczGeometrieAI()
+        DllCall("SetWindowPos", "ptr", aiPoleWynik.Hwnd, "ptr", 0,
+            "int", Round((geo.mx + 30) * uiScale), "int", Round((geo.my + 74) * uiScale),
+            "int", Max(120, Round((geo.mw - 60) * uiScale)), "int", Max(140, Round((geo.mh - 134) * uiScale)), "uint", 0x0114)
+        try DllCall("ShowWindow", "ptr", aiPoleWynik.Hwnd, "int", 5)
+        try DllCall("RedrawWindow", "ptr", aiPoleWynik.Hwnd, "ptr", 0, "ptr", 0, "uint", 0x0185)
+        try DllCall("SendMessageW", "ptr", aiPoleWynik.Hwnd, "uint", 0x00B1, "uptr", 0, "ptr", 0)
+        try DllCall("SendMessageW", "ptr", aiPoleWynik.Hwnd, "uint", 0x00B7, "uptr", 0, "ptr", 0)
+    }
+    if (ostatniInterwalAnim != 7) {
+        ostatniInterwalAnim := 7
+        SetTimer(AnimTick, 7)
+    }
+    RenderUI()
+}
+
+RysujModalChangelog(g, pal, pulse, mixA, eased, hovOf, hbs) {
+    global modalCardRect, czcionki, formaty, aiPoleWynik, APP_VERSION
+    geo := ObliczGeometrieAI()
+    mx := geo.mx, my := geo.my, mw := geo.mw, mh := geo.mh
+    modalCardRect := { x: mx, y: my, w: mw, h: mh }
+    bdrCol := MieszajKolor(pal.accent1, pal.accent2, mixA)
+    RysujZewnetrznaPoswiateKarty(g, mx, my, mw, mh, 24, bdrCol, 0.58 * eased)
+    RysujZaokraglonyRect(g, mx - 10, my - 4, mw + 20, mh + 22, 28, (Round(135 * eased) << 24) | 0x000000, 0, 0)
+    RysujZaokraglonyGradientRect(g, mx, my, mw, mh, 24,
+        (Round(250 * eased) << 24) | (pal.bg1 & 0xFFFFFF),
+        (Round(250 * eased) << 24) | (pal.bg2 & 0xFFFFFF),
+        (Round(195 * eased) << 24) | (bdrCol & 0xFFFFFF), 1.45)
+
+    WypelnijKolo(g, mx + 18, my + 14, 36, (0x26 << 24) | (pal.accent2 & 0xFFFFFF))
+    RysujZaokraglonyGradientRect(g, mx + 22, my + 18, 28, 28, 14, pal.accent1, pal.accent2, 0x90FFFFFF, 1.0)
+    RysujIkoneWektorowaAI(g, "spark", mx + 36.0, my + 32.0, 0xFFFFFFFF, 5.8)
+
+    RysujTekst(g, "Lista zmian — wszystkie wydania GitHub", mx + 60, my + 14, mw - 230, 22, czcionki["brand"], 0xFFFFFFFF, formaty["leftM"])
+    RysujTekst(g, "Aktualna wersja: v" APP_VERSION "  •  18 wydań (v3.7.0 → v" APP_VERSION ")", mx + 60, my + 36, mw - 230, 16, czcionki["tiny"], 0xFFB8C5DB, formaty["leftM"])
+
+    clX := mx + mw - 50
+    hCl := hovOf("chgClose")
+    RysujZaokraglonyRect(g, clX, my + 18, 28, 28, 14,
+        MieszajKolor(pal.glassBg, 0xCCF43F5E, hCl), MieszajKolor(0x4CFFFFFF, 0xF0FFFFFF, hCl), 1.0)
+    RysujTekst(g, "✕", clX, my + 18, 28, 28, czcionki["tiny"], 0xFFF8FAFC, formaty["center"])
+    hbs.Push({ id: "chgClose", x: clX, y: my + 18, w: 28, h: 28 })
+
+    RysujZaokraglonyRect(g, mx + 20, my + 66, mw - 40, mh - 118, 14, (0xF2 << 24) | (pal.bg1 & 0xFFFFFF), (0x5A << 24) | (pal.accent2 & 0xFFFFFF), 1.0)
+    if (aiPoleWynik && RysujSuwakScrollAiInApp(g, aiPoleWynik.Hwnd, mx + mw - 26, my + 74, mh - 134, 20, pal, hovOf("chgScr")))
+        hbs.Push({ id: "chgScr", x: mx + mw - 34, y: my + 74, w: 14, h: mh - 134 })
+
+    hGh := hovOf("chgGitHub")
+    RysujZaokraglonyGradientRect(g, mx + 20, my + mh - 42, 198, 28, 14,
+        MieszajKolor(pal.accent1, 0xFFFFFFFF, hGh * 0.16),
+        MieszajKolor(pal.accent2, 0xFFFFFFFF, hGh * 0.16), 0xB8FFFFFF, 1.0)
+    RysujTekst(g, "Otwórz wydania na GitHubie", mx + 20, my + mh - 42, 198, 28, czcionki["tiny"], 0xFFFFFFFF, formaty["center"])
+    hbs.Push({ id: "chgGitHub", x: mx + 20, y: my + mh - 42, w: 198, h: 28 })
+
+    RysujTekst(g, "Esc lub kliknij obok, aby zamknąć", mx + 230, my + mh - 42, mw - 250, 28, czcionki["tiny"], 0x99CBD5E1, formaty["rightM"])
+}
+
+SanityzujTekstWieloliniowy(tekst) {
+    s := StrReplace(StrReplace(String(tekst), "`r`n", "`n"), "`r", "`n")
+    s := RegExReplace(s, "[\x00-\x08\x0B\x0C\x0E-\x1F]+", " ")
+    s := RegExReplace(s, "AIza[0-9A-Za-z_\-]{15,}", "[UKRYTY_KLUCZ_API]")
+    s := RegExReplace(s, "(?:ghp|gho)_[0-9A-Za-z]{16,}", "[UKRYTY_TOKEN_GH]")
+    s := RegExReplace(s, "github_pat_[0-9A-Za-z_]{16,}", "[UKRYTY_TOKEN_GH]")
+    s := RegExReplace(s, "sk-[0-9A-Za-z_\-]{18,}", "[UKRYTY_KLUCZ_API]")
+    s := RegExReplace(s, "AKIA[0-9A-Z]{16}", "[UKRYTY_KLUCZ]")
+    s := RegExReplace(s, "i)([?&]key=)[^&\s]+", "$1[UKRYTY]")
+    s := RegExReplace(s, "i)(x-goog-api-key\s*[:=]\s*)\S+", "$1[UKRYTY]")
+    s := RegExReplace(s, "i)(Bearer\s+)[A-Za-z0-9._\-]{16,}", "$1[UKRYTY]")
+    return s
+}
+
+PobierzNazweSystemuDoRaportu() {
+    if RegExMatch(A_OSVersion, "^10\.0\.(\d+)$", &mOs) {
+        bld := Integer(mOs[1])
+        return (bld >= 22000 ? "Windows 11" : "Windows 10") " (build " bld ")"
+    }
+    return "Windows " A_OSVersion
+}
+
 JsonOdkodujString(raw) {
     out := ""
     i := 1
@@ -12047,6 +12383,12 @@ JsonOdkodujString(raw) {
                     i += 2
                 case "t":
                     out .= "`t"
+                    i += 2
+                case "b":
+                    out .= Chr(8)
+                    i += 2
+                case "f":
+                    out .= Chr(12)
                     i += 2
                 case '"':
                     out .= '"'
@@ -12092,39 +12434,50 @@ JsonOdkodujString(raw) {
 }
 
 JsonWyciagnijTekstGemini(jsonStr, czyOllama := false) {
-    if (jsonStr = "")
-        return { ok: false, tekst: "Pusta odpowiedź z serwera AI.", code: 0 }
+    if (Trim(String(jsonStr)) = "")
+        return { ok: false, tekst: "Otrzymano pustą odpowiedź od serwera AI.", code: 0 }
 
-    if czyOllama {
-        if RegExMatch(jsonStr, '"content"\s*:\s*"((?:\\.|[^"\\])*)"', &mOl)
-            return { ok: true, tekst: Trim(JsonOdkodujString(mOl[1])), code: 200 }
-        if RegExMatch(jsonStr, '"error"\s*:\s*"((?:\\.|[^"\\])*)"', &mOe)
-            return { ok: false, tekst: "Błąd Ollama: " JsonOdkodujString(mOe[1]), code: 500 }
-        return { ok: false, tekst: "Nie udało się odczytać odpowiedzi lokalnej Ollamy.", code: 500 }
+    parsed := JsonParsuj(jsonStr)
+    if (IsObject(parsed) && parsed is Map) {
+        if czyOllama {
+            if (parsed.Has("error") && parsed["error"] != "")
+                return { ok: false, tekst: "Błąd Ollama: " String(parsed["error"]), code: 500 }
+            if (parsed.Has("message") && parsed["message"] is Map && parsed["message"].Has("content")) {
+                cOl := Trim(String(parsed["message"]["content"]))
+                if (cOl != "")
+                    return { ok: true, tekst: cOl, code: 200 }
+            }
+            if (parsed.Has("response") && Trim(String(parsed["response"])) != "")
+                return { ok: true, tekst: Trim(String(parsed["response"])), code: 200 }
+            return { ok: false, tekst: "Lokalna Ollama nie zwróciła treści odpowiedzi (sprawdź nazwę modelu).", code: 500 }
+        }
+
+        if (parsed.Has("error") && parsed["error"] is Map) {
+            errObj := parsed["error"]
+            errCode := (errObj.Has("code") && RegExMatch(String(errObj["code"]), "^\d+$")) ? Integer(errObj["code"]) : 0
+            errMsg := errObj.Has("message") ? String(errObj["message"]) : "Nieznany błąd API"
+            return { ok: false, tekst: "Błąd Gemini API (" errCode "): " errMsg, code: errCode }
+        }
+
+        if (parsed.Has("candidates") && parsed["candidates"] is Array && parsed["candidates"].Length >= 1) {
+            cand := parsed["candidates"][1]
+            if (cand is Map && cand.Has("content") && cand["content"] is Map && cand["content"].Has("parts") && cand["content"]["parts"] is Array) {
+                wynik := ""
+                for pt in cand["content"]["parts"] {
+                    if !(pt is Map)
+                        continue
+                    if (pt.Has("thought") && pt["thought"] = true)
+                        continue
+                    if (pt.Has("text") && pt["text"] != "")
+                        wynik .= (wynik != "" ? "`n" : "") . String(pt["text"])
+                }
+                if (Trim(wynik) != "")
+                    return { ok: true, tekst: Trim(wynik), code: 200 }
+            }
+        }
+        return { ok: false, tekst: "Model nie zwrócił tekstu odpowiedzi (sprawdź limit zapytań lub treść pytania).", code: 0 }
     }
-
-    if (InStr(jsonStr, '"error"') && RegExMatch(jsonStr, '"message"\s*:\s*"((?:\\.|[^"\\])*)"', &mErr)) {
-        errCode := 0
-        if RegExMatch(jsonStr, '"code"\s*:\s*(\d+)', &mCd)
-            errCode := Integer(mCd[1])
-        return { ok: false, tekst: "Błąd Gemini API (" errCode "): " JsonOdkodujString(mErr[1]), code: errCode }
-    }
-
-    wynik := ""
-    pos := 1
-    while RegExMatch(jsonStr, '"text"\s*:\s*"((?:\\.|[^"\\])*)"', &mTxt, pos) {
-        frag := JsonOdkodujString(mTxt[1])
-        przed := SubStr(jsonStr, Max(1, mTxt.Pos - 44), Min(44, mTxt.Pos - 1))
-        pos := mTxt.Pos + mTxt.Len
-        ogonek := SubStr(jsonStr, pos, 44)
-        if (RegExMatch(przed, '"thought"\s*:\s*true\s*,\s*$') || RegExMatch(ogonek, '^\s*,\s*"thought"\s*:\s*true'))
-            continue
-        wynik .= (wynik != "" ? "`n" : "") . frag
-    }
-    if (wynik != "")
-        return { ok: true, tekst: Trim(wynik), code: 200 }
-
-    return { ok: false, tekst: "Nie udało się odczytać odpowiedzi JSON z Gemini API.", code: 0 }
+    return { ok: false, tekst: "Nie udało się odczytać odpowiedzi JSON z serwera AI.", code: 0 }
 }
 
 TekstNaBajtyUTF8(tekst) {
@@ -12163,16 +12516,7 @@ KonfigurujKluczGeminiGUI() {
 
     schowek := ""
     try schowek := Trim(A_Clipboard)
-    if (RegExMatch(schowek, "^AIza[0-9A-Za-z_\-]{28,100}$") && WalidujKluczAPI(schowek).ok && schowek != optGeminiApiKey) {
-        optGeminiApiKey := schowek
-        ZapiszUstawienia()
-        OdtworzDzwiekUI("update")
-        LogujZdarzenie("OK", "YT Nexus AI: aktywowano klucz Gemini API ze schowka (" optGeminiModel ")")
-        PokazHUD("Aktywowano klucz Gemini API ze schowka!", PobierzPaleteMotywu().autoAccent)
-        UstawWynikAI("Aktywowano klucz Gemini API ze schowka!`nAktywny model: " optGeminiModel "`n`nWpisz dowolne pytanie lub polecenie i naciśnij Enter — asystent odpowiada na żywo i potrafi sterować aplikacją.",
-            "Gemini API aktywne (" optGeminiModel ")", "Cloud AI gotowe — naciśnij Enter, aby wysłać")
-        return
-    }
+    maKluczWSchowku := (RegExMatch(schowek, "^AIza[0-9A-Za-z_\-]{20,100}$") && WalidujKluczAPI(schowek).ok && schowek != optGeminiApiKey)
 
     if aiPoleWejscie
         try DllCall("ShowWindow", "ptr", aiPoleWejscie.Hwnd, "int", 0)
@@ -12263,7 +12607,7 @@ ZapiszModalKluczAI() {
     } else {
         LogujZdarzenie("OK", "YT Nexus AI: zapisano klucz Gemini API (" optGeminiModel ")")
         PokazHUD("Zapisano klucz Gemini API (" optGeminiModel ")", PobierzPaleteMotywu().autoAccent)
-        UstawWynikAI("Zapisano klucz Gemini API!`nAktywny model: " optGeminiModel " (z auto-fallbackiem do gemini-2.0-flash)`n`nWpisz cokolwiek i naciśnij Enter — AI odpowiada i wykonuje polecenia w aplikacji!",
+        UstawWynikAI("Zapisano klucz Gemini API!`nAktywny model: " optGeminiModel "`n`nMożesz pytać po polsku albo wydawać polecenia (np. tryb filmowy, głośność 30%, 185s na mm:ss)!",
             "Gemini API aktywne (" optGeminiModel ")", "Cloud AI gotowe")
     }
 }
@@ -12426,19 +12770,20 @@ ObsluzKlikModalaKluczAI(mId) {
 }
 
 PrzelaczModelGemini() {
-    global optGeminiModel, optGeminiApiKey
+    global optGeminiModel, optGeminiApiKey, aiStatusInfo, aiAnalizaInfo
     if CzyTrybOllama() {
         KonfigurujKluczGeminiGUI()
         return
     }
-    optGeminiModel := (optGeminiModel = "gemini-2.5-flash") ? "gemini-2.5-pro" : "gemini-2.5-flash"
+    optGeminiModel := (optGeminiModel = "gemini-3.5-flash-lite") ? "gemini-3.8-flash" : "gemini-3.5-flash-lite"
     ZapiszUstawienia()
     OdtworzDzwiekUI("preset")
     LogujZdarzenie("ACT", "YT Nexus AI: zmieniono model na " optGeminiModel)
-    PokazHUD("Model AI: " optGeminiModel, PobierzPaleteMotywu().accent2)
-    if (optGeminiApiKey != "")
-        UstawWynikAI("Przełączono model Cloud AI na: " optGeminiModel "`n" (optGeminiModel = "gemini-2.5-pro" ? "Tryb Pro: najwyższa jakość kodu i złożonego rozumowania." : "Tryb Flash: błyskawiczne odpowiedzi w 1-2 sekundy."),
-            "Model AI: " optGeminiModel, "Gotowy — wpisz pytanie i naciśnij Enter")
+    opisM := (optGeminiModel = "gemini-3.8-flash") ? "3.8 Flash (dokładniejszy)" : "3.5 Lite (szybki)"
+    PokazHUD("Model AI: " opisM, PobierzPaleteMotywu().accent2)
+    aiStatusInfo := "Aktywny model: " optGeminiModel " (" opisM ")"
+    aiAnalizaInfo := "Gemini • " opisM " • gotowy na pytanie"
+    RenderUI()
 }
 
 AnulujZapytanieGeminiAsync() {
@@ -12468,8 +12813,8 @@ ZbudujKontekstSystemowyGemini(tryb, zapytanie) {
     sys .= "[[ACTION:Y=on|off]], [[ACTION:R=on|off]], [[ACTION:L=on|off]], [[ACTION:VOL=5..100|off]], [[ACTION:SITE=YouTube|Netflix|HBO Max|Disney+|Prime Video|Quizlet|Wordwall|LearningApps]], "
     sys .= "[[ACTION:BROWSER=auto|opera|chrome|edge|brave|firefox]], [[ACTION:THEME=aurora|emerald|crimson|arctic|custom|random]], [[ACTION:ALPHA=0..55]], "
     sys .= "[[ACTION:HEX=#RRGGBB,#RRGGBB]], [[ACTION:FULLSCREEN=on|off]], [[ACTION:HUD=on|off]], [[ACTION:SOUNDS=on|off]], [[ACTION:FADE=on|off]], "
-    sys .= "[[ACTION:AUTOSTART=on|off]], [[ACTION:REMEMBER=on|off]], [[ACTION:HIDEONJUMP=on|off]], [[ACTION:PAUSAUDIO=on|off]], "
-    sys .= "[[ACTION:RANGE=min,max]], [[ACTION:INTRO=sek]], [[ACTION:OUTRO=sek]], [[ACTION:PROFILE=filmowy|nauki|nocny|stealth|domyslny]], [[ACTION:UPDMODE=github|zip]], [[ACTION:AUTOFIX=1]], [[ACTION:CHECKUPDATE=1]], [[ACTION:CLEARLOG=1]], [[ACTION:RESETLAYOUT=1]].`n"
+    sys .= "[[ACTION:SYSMUTE=on|off]], [[ACTION:AUTOSTART=on|off]], [[ACTION:REMEMBER=on|off]], [[ACTION:HIDEONJUMP=on|off]], [[ACTION:PAUSAUDIO=on|off]], "
+    sys .= "[[ACTION:RANGE=min,max]], [[ACTION:INTRO=sek]], [[ACTION:OUTRO=sek]], [[ACTION:PROFILE=filmowy|nauki|nocny|stealth|domyslny]], [[ACTION:UPDMODE=github|zip]], [[ACTION:AUTOFIX=1]], [[ACTION:CHECKUPDATE=1]], [[ACTION:CLEARLOG=1]], [[ACTION:RESETLAYOUT=1]], [[ACTION:PASTECLIP=1]], [[ACTION:OPENCREATOR=1]], [[ACTION:RUNY=1]], [[ACTION:RUNR=1]].`n"
     if (tryb = "diag")
         sys .= "TRYB DIAGNOZA: Przeanalizuj stan aplikacji, ostatnie błędy/ostrzeżenia i otwarte karty. Wyjaśnij przyczynę prostym językiem i podaj proste kroki naprawy (lub zaproponuj zakładkę Zgłoś błąd / pomysł).`n"
 
@@ -12484,7 +12829,7 @@ ZbudujKontekstSystemowyGemini(tryb, zapytanie) {
         stI := Max(1, logLista.Length - 8)
         Loop (logLista.Length - stI + 1) {
             it := logLista[stI + A_Index - 1]
-            sys .= "[" it.czas "] [" it.typ "] " it.tekst "`n"
+            sys .= "[" it.czas "] [" it.typ "] " AnonimizujSciezkeDoZgloszenia(it.tekst) "`n"
         }
     }
     return sys
@@ -12514,8 +12859,8 @@ WyslijZapytanieGeminiAsync(zapytanie, tryb, modelNadpisz := "", czyFallback := f
         payload := '{"model":"' JsonEscape(modelUzyty) '","stream":false,"messages":[' msgs ']}'
     } else {
         modelUzyty := (modelNadpisz != "") ? modelNadpisz : optGeminiModel
-        if (modelUzyty != "gemini-2.5-flash" && modelUzyty != "gemini-2.5-pro" && modelUzyty != "gemini-2.0-flash")
-            modelUzyty := "gemini-2.5-flash"
+        if (modelUzyty != "gemini-3.5-flash-lite" && modelUzyty != "gemini-3.8-flash" && modelUzyty != "gemini-2.5-flash-lite")
+            modelUzyty := "gemini-3.5-flash-lite"
         url := "https://generativelanguage.googleapis.com/v1beta/models/" modelUzyty ":generateContent"
         contentsJson := ""
         for tura in aiHistoria {
@@ -12526,7 +12871,7 @@ WyslijZapytanieGeminiAsync(zapytanie, tryb, modelNadpisz := "", czyFallback := f
             . '{"role":"user","parts":[{"text":"' JsonEscape(zapytanie) '"}]}'
         payload := '{"systemInstruction":{"parts":[{"text":"' JsonEscape(sysPrompt) '"}]},'
             . '"contents":[' contentsJson '],'
-            . '"generationConfig":{"temperature":' (tryb = "code" ? "0.25" : "0.65") ',"maxOutputTokens":2048}}'
+            . '"generationConfig":{"maxOutputTokens":4096}}'
     }
 
     if !CzyDozwolonyUrlSieciowy(url, czyOl ? "ollama" : "gemini") {
@@ -12536,7 +12881,7 @@ WyslijZapytanieGeminiAsync(zapytanie, tryb, modelNadpisz := "", czyFallback := f
 
     try {
         req := ComObject("WinHttp.WinHttpRequest.5.1")
-        req.SetTimeouts(4000, 5000, 10000, 35000)
+        req.SetTimeouts(4000, 5000, 12000, czyOl ? 90000 : 40000)
         req.Open("POST", url, true)
         KonfigurujBezpiecznyWinHttp(req)
         req.SetRequestHeader("Content-Type", "application/json; charset=utf-8")
@@ -12579,7 +12924,7 @@ SprawdzOdpowiedzGeminiAsync() {
         return
     }
 
-    if (UplyneloMs(aiApiStart) > 36000) {
+    if (UplyneloMs(aiApiStart) > (CzyTrybOllama() ? 95000 : 42000)) {
         AnulujZapytanieGeminiAsync()
         OdtworzDzwiekUI("warn")
         UstawWynikAI("Przekroczono czas oczekiwania na odpowiedź modelu (36 s). Sprawdź połączenie sieciowe lub spróbuj ponownie.",
@@ -12614,10 +12959,10 @@ SprawdzOdpowiedzGeminiAsync() {
     if (!parsed.ok && parsed.code = 0 && httpStatus >= 400)
         parsed := { ok: false, tekst: (czyOl ? "Błąd HTTP Ollama (" : "Błąd HTTP Gemini API (") httpStatus "): " parsed.tekst, code: httpStatus }
 
-    ; Automatyczny fallback modelu Gemini (np. 2.5 -> 2.0-flash przy 404/429/503)
-    if (!parsed.ok && !czyOl && !aiApiFallbackUsed && (parsed.code = 404 || parsed.code = 429 || parsed.code = 503) && aiApiModelAkt != "gemini-2.0-flash") {
-        LogujZdarzenie("WARN", "YT Nexus AI: model " aiApiModelAkt " niedostępny (" parsed.code ") — przełączam na gemini-2.0-flash")
-        WyslijZapytanieGeminiAsync(aiApiOstatniPrompt, aiApiTryb, "gemini-2.0-flash", true)
+    ; Automatyczny fallback do gemini-3.5-flash-lite wyłącznie przy chwilowej niedostępności 3.8
+    if (!parsed.ok && !czyOl && !aiApiFallbackUsed && (parsed.code = 404 || parsed.code = 503) && aiApiModelAkt = "gemini-3.8-flash") {
+        LogujZdarzenie("WARN", "YT Nexus AI: model " aiApiModelAkt " niedostępny (" parsed.code ") — ponawiam na gemini-3.5-flash-lite")
+        WyslijZapytanieGeminiAsync(aiApiOstatniPrompt, aiApiTryb, "gemini-3.5-flash-lite", true)
         return
     }
 
@@ -12637,9 +12982,9 @@ SprawdzOdpowiedzGeminiAsync() {
             finalTekst .= "  + " ak "`n"
     }
 
-    if (aiApiTryb = "chat") {
+    if (aiApiTryb = "chat" && (Trim(akcjeRes.czystyTekst) != "" || akcjeRes.wykonane.Length > 0)) {
         aiHistoria.Push({ role: "user", text: aiApiOstatniPrompt })
-        aiHistoria.Push({ role: "model", text: akcjeRes.czystyTekst })
+        aiHistoria.Push({ role: "model", text: Trim(akcjeRes.czystyTekst) != "" ? akcjeRes.czystyTekst : "Wykonano polecenie w aplikacji." })
         while (aiHistoria.Length > 12)
             aiHistoria.RemoveAt(1)
     }
@@ -12725,7 +13070,7 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
     k := StrUpper(Trim(klucz))
     v := Trim(wartosc)
     vLow := StrLower(v)
-    czyOn := (vLow = "on" || vLow = "1" || vLow = "true" || vLow = "tak")
+    czyOn := (vLow = "on" || vLow = "1" || vLow = "true" || vLow = "tak" || vLow = "yes" || vLow = "wlacz" || vLow = "włącz")
 
     switch k {
         case "Y":
@@ -12817,7 +13162,7 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
         case "HEX":
             znal := []
             posH := 1
-            while RegExMatch(v, "i)#?([0-9A-F]{6})", &mh, posH) {
+            while RegExMatch(v, "i)(?<![0-9A-F])#?([0-9A-F]{6})(?![0-9A-F])", &mh, posH) {
                 znal.Push(0xFF000000 | Integer("0x" mh[1]))
                 posH := mh.Pos + mh.Len
                 if (znal.Length >= 2)
@@ -12868,8 +13213,11 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
             return "Pauza audio: " (optSpotify ? "ON" : "OFF")
         case "RANGE":
             if RegExMatch(v, "(\d+)\D+(\d+)", &mr) {
-                nMin := Clamp(Integer(mr[1]), 0, 90)
-                nMax := Clamp(Integer(mr[2]), 10, 100)
+                rA := Clamp(Integer(mr[1]), 0, 100)
+                rB := Clamp(Integer(mr[2]), 0, 100)
+                nMin := Min(rA, rB), nMax := Max(rA, rB)
+                if (nMin > 90)
+                    nMin := 90
                 if (nMax - nMin < 10)
                     nMax := Min(100, nMin + 10)
                 optZakresMin := nMin
@@ -12930,10 +13278,14 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
             SetTimer(OtworzKreatorMotywu, -50)
             return "Otwieram Kreator własnego motywu"
         case "RUNY":
+            if !aktywnyY
+                return "Skrót Y jest wyłączony — napisz najpierw 'włącz Y'"
             ZamknijModalOverlay(false, true)
             SetTimer(UruchomSkryptY, -60)
             return "Uruchamiam skrót Y (Szybki skok)"
         case "RUNR":
+            if !aktywnyR
+                return "Skrót R jest wyłączony — napisz najpierw 'włącz R'"
             ZamknijModalOverlay(false, true)
             SetTimer(UruchomSkryptR, -60)
             return "Uruchamiam skrót R (Losowy moment YT)"
@@ -12943,14 +13295,16 @@ WykonajPojedynczaAkcjeAI(klucz, wartosc) {
 
 WykonajTagiAkcjiAI(tekst) {
     wykonane := []
+    bezBlokow := RegExReplace(tekst, "s)``````.*?``````", " ")
     pos := 1
-    while (wykonane.Length < 12 && RegExMatch(tekst, "\[\[ACTION:([A-Za-z]+)=([^\]]+)\]\]", &m, pos)) {
+    while (wykonane.Length < 12 && RegExMatch(bezBlokow, "\[\[ACTION:([A-Za-z]+)=([^\]]+)\]\]", &m, pos)) {
         res := WykonajPojedynczaAkcjeAI(m[1], m[2])
         if (res != "")
             wykonane.Push(res)
         pos := m.Pos + m.Len
     }
-    czysty := Trim(RegExReplace(tekst, "\s*\[\[ACTION:[A-Za-z]+=[^\]]+\]\]\s*", "`n"))
+    czysty := Trim(RegExReplace(tekst, "[ \t]*\[\[ACTION:[A-Za-z]+=[^\]]+\]\][ \t]*", " "))
+    czysty := RegExReplace(czysty, "`n{3,}", "`n`n")
     return { czystyTekst: czysty, wykonane: wykonane }
 }
 
@@ -12965,8 +13319,12 @@ WykonajPoleceniaNaturalneAI(tekst) {
             wykonane.Push(res)
     }
 
+    ; Nie zmieniaj ustawień, gdy użytkownik zadaje pytanie informacyjne ("jak działa...", "dlaczego...", "co to...")
+    if RegExMatch(low, "i)(*UCP)^(?:jak\s+działa|jak\s+dziala|co\s+to|dlaczego|czemu|czy\s+warto|wyjaśnij|wyjasnij|pomóż\s+zrozumieć)")
+        return wykonane
+
     ; 0. Bezpośredni link YouTube wklejony w pole AI
-    if RegExMatch(tekst, "i)(https?://(?:www\.|m\.)?(?:youtube\.com/\S+|youtu\.be/\S+))", &mUrl)
+    if RegExMatch(tekst, "i)(https?://(?:www\.|m\.)?(?:youtube\.com/[^\s\)\],.;]+|youtu\.be/[^\s\)\],.;]+))", &mUrl)
         dodaj(WykonajPojedynczaAkcjeAI("ADDLINK", mUrl[1]))
 
     ; 1. Smart Profile (1 hasło = zestaw ustawień)
@@ -12985,26 +13343,28 @@ WykonajPoleceniaNaturalneAI(tekst) {
     } else {
         for lit in ["Y", "R", "L"] {
             lLow := StrLower(lit)
-            if RegExMatch(low, "i)(?:włącz|wlacz|aktywuj|enable)\s+(?:skrót\s+|skrot\s+)?(?:[yrl]\s*(?:,|i|oraz)\s*)*\b" lLow "\b|\b" lLow "\s*[:=]\s*on\b")
+            if RegExMatch(low, "i)(*UCP)(?:włącz|wlacz|aktywuj|enable)\s+(?:skrót\s+|skrot\s+)?(?:[yrl]\s*(?:,|i|oraz)\s*)*\b" lLow "\b|\b" lLow "\s*[:=]\s*on\b")
                 dodaj(WykonajPojedynczaAkcjeAI(lit, "on"))
-            else if RegExMatch(low, "i)(?:wyłącz|wylacz|dezaktywuj|disable)\s+(?:skrót\s+|skrot\s+)?(?:[yrl]\s*(?:,|i|oraz)\s*)*\b" lLow "\b|\b" lLow "\s*[:=]\s*off\b")
+            else if RegExMatch(low, "i)(*UCP)(?:wyłącz|wylacz|dezaktywuj|disable)\s+(?:skrót\s+|skrot\s+)?(?:[yrl]\s*(?:,|i|oraz)\s*)*\b" lLow "\b|\b" lLow "\s*[:=]\s*off\b")
                 dodaj(WykonajPojedynczaAkcjeAI(lit, "off"))
         }
     }
 
-    ; 3. Głośność (konkretna, względna, wycisz/odcisz Windows)
-    if RegExMatch(low, "i)(?:głośność|glosnosc|volume|vol)\D{0,10}(\d{1,3})\s*%?", &mVol) {
+    ; 3. Głośność (konkretna, względna, wycisz/odcisz Windows) — z (*UCP) dla polskich znaków!
+    if RegExMatch(low, "i)(*UCP)\b(?:głośność|glosnosc|volume|vol)\b(?:\s+na|\s*[:=])?\s*(\d{1,3})\s*%?", &mVol) {
         dodaj(WykonajPojedynczaAkcjeAI("VOL", mVol[1]))
-    } else if RegExMatch(low, "i)(?:wyłącz|wylacz)\s+(?:docelow[aą]\s+)?(?:głośność|glosnosc)") {
-        dodaj(WykonajPojedynczaAkcjeAI("VOL", "off"))
-    } else if RegExMatch(low, "i)\b(ciszej|ścisz|scisz)\b") {
+    } else if RegExMatch(low, "i)(*UCP)\b(?:głośność|glosnosc|volume|vol)\b\s*-\s*\d") {
         dodaj(WykonajPojedynczaAkcjeAI("VOL", "down"))
-    } else if RegExMatch(low, "i)\b(głośniej|glosniej|podgłoś|podglos)\b") {
+    } else if RegExMatch(low, "i)(*UCP)(?:wyłącz|wylacz)\s+(?:docelow[aą]\s+)?(?:głośność|glosnosc)") {
+        dodaj(WykonajPojedynczaAkcjeAI("VOL", "off"))
+    } else if RegExMatch(low, "i)(*UCP)\b(ciszej|ścisz|scisz)\b") {
+        dodaj(WykonajPojedynczaAkcjeAI("VOL", "down"))
+    } else if RegExMatch(low, "i)(*UCP)\b(głośniej|glosniej|podgłoś|podglos)\b") {
         dodaj(WykonajPojedynczaAkcjeAI("VOL", "up"))
     }
-    if RegExMatch(low, "i)\b(odcisz|unmute)\b")
+    if RegExMatch(low, "i)(*UCP)\b(odcisz|unmute)\b")
         dodaj(WykonajPojedynczaAkcjeAI("SYSMUTE", "off"))
-    else if RegExMatch(low, "i)\b(wycisz|mute)\b")
+    else if RegExMatch(low, "i)(*UCP)\b(wycisz|mute)\b")
         dodaj(WykonajPojedynczaAkcjeAI("SYSMUTE", "on"))
 
     ; 4. Strona docelowa
@@ -13051,11 +13411,11 @@ WykonajPoleceniaNaturalneAI(tekst) {
     if (hexFound != "")
         dodaj(WykonajPojedynczaAkcjeAI("HEX", hexFound))
 
-    if RegExMatch(low, "i)(?:przezroczystoś|przezroczystos|szkło|szklo|alpha|opacity)\D{0,10}(\d{1,2})\s*%?", &mAl)
+    if RegExMatch(low, "i)(*UCP)(?:przezroczystoś\w*|przezroczystos\w*|szkło|szklo|alpha|opacity)\D{0,10}(\d{1,3})\s*%?", &mAl)
         dodaj(WykonajPojedynczaAkcjeAI("ALPHA", mAl[1]))
 
     ; 7. Zakres R i Intro / Outro
-    if RegExMatch(low, "i)zakres\D{0,8}(\d{1,2})\s*%?\s*[-–—do]+\s*(\d{1,3})\s*%?", &mRng)
+    if RegExMatch(low, "i)(*UCP)zakres\D{0,8}(\d{1,3})\s*%?\s*(?:[-–—]|\bdo\b)\s*(\d{1,3})\s*%?", &mRng)
         dodaj(WykonajPojedynczaAkcjeAI("RANGE", mRng[1] "," mRng[2]))
     if RegExMatch(low, "i)intro\D{0,8}(\d{1,3})\s*s?", &mIn)
         dodaj(WykonajPojedynczaAkcjeAI("INTRO", mIn[1]))
@@ -13065,8 +13425,8 @@ WykonajPoleceniaNaturalneAI(tekst) {
     ; 8. Przełączniki systemowe
     static opcjeMap := [
         { k: "FULLSCREEN", wz: "(?:pełny\s+ekran|pelny\s+ekran|fullscreen)" },
-        { k: "HUD",        wz: "(?:baner\w*\s+hud|\bhud\b|powiadomieni)" },
-        { k: "SOUNDS",     wz: "(?:dźwięk\w*\s*ui|dzwiek\w*\s*ui|efekt\w*\s+dźwięk)" },
+        { k: "HUD",        wz: "(?:baner\w*\s+hud|\bhud\b|powiadomieni\w*)" },
+        { k: "SOUNDS",     wz: "(?:dźwięk\w*(?:\s*ui)?|dzwiek\w*(?:\s*ui)?|efekt\w*\s+dźwięk\w*)" },
         { k: "FADE",       wz: "(?:fade\s*audio|audio\s*fade|płynne?\s+ścisz)" },
         { k: "AUTOSTART",  wz: "autostart" },
         { k: "REMEMBER",   wz: "(?:zapamiętaj\s+stan|zapamietaj\s+stan)" },
@@ -13074,9 +13434,9 @@ WykonajPoleceniaNaturalneAI(tekst) {
         { k: "PAUSAUDIO",  wz: "(?:pauz\w*\s+audio|pauz\w*\s+spotify)" }
     ]
     for op in opcjeMap {
-        if RegExMatch(low, "i)(?:włącz|wlacz|enable|turn on)\s+" op.wz "|" op.wz "\s*(?:na\s+)?on\b")
+        if RegExMatch(low, "i)(*UCP)(?:włącz|wlacz|enable|turn on)\s+" op.wz "|" op.wz "\s+(?:na\s+)?(?:on|włącz|wlacz)\b")
             dodaj(WykonajPojedynczaAkcjeAI(op.k, "on"))
-        else if RegExMatch(low, "i)(?:wyłącz|wylacz|disable|turn off)\s+" op.wz "|" op.wz "\s*(?:na\s+)?off\b")
+        else if RegExMatch(low, "i)(*UCP)(?:wyłącz|wylacz|disable|turn off)\s+" op.wz "|" op.wz "\s+(?:na\s+)?(?:off|wyłącz|wylacz)\b")
             dodaj(WykonajPojedynczaAkcjeAI(op.k, "off"))
     }
 
@@ -13101,6 +13461,8 @@ WykonajPoleceniaNaturalneAI(tekst) {
         dodaj(WykonajPojedynczaAkcjeAI("DELVIDEO", "1"))
     if RegExMatch(low, "i)(?:skocz\s+na\s+(?:yt|youtube|stron)|odpal\s+y\b)")
         dodaj(WykonajPojedynczaAkcjeAI("RUNY", "1"))
+    if RegExMatch(low, "i)(?:zablokuj\s+komputer|odpal\s+l\b)")
+        dodaj(WykonajPojedynczaAkcjeAI("L", "on"))
     if RegExMatch(low, "i)(?:losuj\s+moment|odpal\s+r\b)")
         dodaj(WykonajPojedynczaAkcjeAI("RUNR", "1"))
 
@@ -13227,13 +13589,18 @@ SkanujSrodowiskoNaZywoAI(kompakt := false, skanujKartyUIA := false) {
 
     updPliki := 0, updNowsza := ""
     if (folderAktualizacji != "" && DirExist(folderAktualizacji)) {
+        najFVer := APP_VERSION
         Loop Files, folderAktualizacji "\*.*", "R" {
+            if !InStr(StrLower(A_LoopFileName), "nexus")
+                continue
             extL := StrLower(A_LoopFileExt)
             if (extL = "zip" || extL = "ahk" || extL = "exe") {
                 updPliki += 1
                 vF := WyciagnijWersjeZNazwy(A_LoopFileName)
-                if (vF != "" && PorownajWersjeSemver(vF, APP_VERSION) > 0)
+                if (vF != "" && PorownajWersjeSemver(vF, najFVer) > 0) {
+                    najFVer := vF
                     updNowsza := vF
+                }
             }
         }
     }
@@ -13263,13 +13630,21 @@ SkanujSrodowiskoNaZywoAI(kompakt := false, skanujKartyUIA := false) {
     }
 }
 
+FormatujLiczbeAI(v) {
+    if (Abs(v) < 1e15 && v = Round(v))
+        return String(Round(v))
+    if (Abs(v) >= 1e15 || (Abs(v) > 0 && Abs(v) < 1e-4))
+        return Format("{:.6g}", v)
+    return RTrim(RTrim(Format("{:.6f}", v), "0"), ".")
+}
+
 ObliczBezNawiasowAI(wyr) {
     toks := []
     pos := 1
-    while RegExMatch(wyr, "(\d+(?:\.\d+)?|[\+\-\*\/])", &m, pos) {
+    while RegExMatch(wyr, "((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+\-]?\d+)?|[\+\-\*\/\^])", &m, pos) {
         tok := m[1]
-        if (tok = "-" && (toks.Length = 0 || RegExMatch(toks[toks.Length], "^[\+\-\*\/]$"))) {
-            if RegExMatch(wyr, "^\s*(\d+(?:\.\d+)?)", &mn, m.Pos + m.Len) {
+        if (tok = "-" && (toks.Length = 0 || RegExMatch(toks[toks.Length], "^[\+\-\*\/\^]$"))) {
+            if RegExMatch(wyr, "A)\s*((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+\-]?\d+)?)", &mn, m.Pos + m.Len) {
                 toks.Push("-" mn[1])
                 pos := mn.Pos + mn.Len
                 continue
@@ -13283,15 +13658,28 @@ ObliczBezNawiasowAI(wyr) {
     if (toks.Length < 3 || Mod(toks.Length, 2) = 0)
         return { ok: false, val: 0, err: "" }
     try {
-        st1 := [Number(toks[1])]
-        op1 := []
+        ; 1. Potęgowanie ^ (prawo-łączne)
+        st0 := [Number(toks[1])]
+        op0 := []
         idx := 2
         while (idx <= toks.Length) {
-            op := toks[idx]
-            val := Number(toks[idx + 1])
-            if (op = "*") {
+            op := toks[idx], val := Number(toks[idx + 1])
+            if (op = "^")
+                st0[st0.Length] := st0[st0.Length] ** val
+            else {
+                op0.Push(op)
+                st0.Push(val)
+            }
+            idx += 2
+        }
+        ; 2. Mnożenie / dzielenie
+        st1 := [st0[1]]
+        op1 := []
+        for i0, op in op0 {
+            val := st0[i0 + 1]
+            if (op = "*")
                 st1[st1.Length] := st1[st1.Length] * val
-            } else if (op = "/") {
+            else if (op = "/") {
                 if (val = 0)
                     return { ok: false, val: 0, err: "Nie można dzielić przez 0." }
                 st1[st1.Length] := st1[st1.Length] / val
@@ -13299,15 +13687,11 @@ ObliczBezNawiasowAI(wyr) {
                 op1.Push(op)
                 st1.Push(val)
             }
-            idx += 2
         }
+        ; 3. Dodawanie / odejmowanie
         acc := st1[1]
-        for iOp, op in op1 {
-            if (op = "+")
-                acc += st1[iOp + 1]
-            else
-                acc -= st1[iOp + 1]
-        }
+        for i1, op in op1
+            acc := (op = "+") ? (acc + st1[i1 + 1]) : (acc - st1[i1 + 1])
         return { ok: true, val: acc, err: "" }
     }
     return { ok: false, val: 0, err: "" }
@@ -13315,37 +13699,38 @@ ObliczBezNawiasowAI(wyr) {
 
 ObliczWyrazenieMatematyczneAI(tekst) {
     raw := Trim(tekst)
-    ; 1. Konwersja czasu (przydatne do Intro/Outro): "185s na mm:ss" lub "04:25 na sekundy"
-    if RegExMatch(raw, "i)^(?:przelicz|zamień|zamien|konwertuj)?\s*(\d+)\s*s(?:ek(?:und[y]?)?)?\s+(?:na|to)\s+(?:mm:ss|min|czas)$", &mt1) {
+    ; 1. Konwersja czasu (np. "185s na mm:ss" lub "04:25 na sekundy")
+    if RegExMatch(raw, "i)^(?:przelicz|zamień|zamien|konwertuj)?\s*(\d+)\s*s(?:ek(?:und[y]?)?)?\s+(?:na|to)\s+(?:mm:ss|min|czas)\??$", &mt1) {
         sekC := Integer(mt1[1])
         return sekC "s = " FormatujCzas(sekC)
     }
-    if RegExMatch(raw, "i)^(?:przelicz|zamień|zamien|konwertuj)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(?:na|to)\s+s(?:ek(?:und[y]?)?)?$", &mt2) {
+    if RegExMatch(raw, "i)^(?:przelicz|zamień|zamien|konwertuj)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(?:na|to)\s+s(?:ek(?:und[y]?)?)?\??$", &mt2) {
+        if (mt2[3] != "" && (Integer(mt2[2]) >= 60 || Integer(mt2[3]) >= 60)) || (mt2[3] = "" && Integer(mt2[2]) >= 60)
+            return "Nieprawidłowy czas (minuty i sekundy muszą być < 60)."
         sekW := (mt2[3] != "") ? (Integer(mt2[1]) * 3600 + Integer(mt2[2]) * 60 + Integer(mt2[3])) : (Integer(mt2[1]) * 60 + Integer(mt2[2]))
         return mt2[1] ":" mt2[2] (mt2[3] != "" ? (":" mt2[3]) : "") " = " sekW " s"
     }
 
-    t := RegExReplace(raw, "i)^(?:policz|oblicz|ile\s+to|calc|=)\s*")
+    t := RegExReplace(raw, "i)^(?:policz|oblicz|ile\s+(?:to|jest|wynosi)|calc|=)\s*")
+    t := Trim(RegExReplace(t, "[=\?]+$"))
     t := StrReplace(t, ",", ".")
-    ; 2. Procenty: "20% z 350" lub "20% of 350"
-    if RegExMatch(t, "i)^(\d+(?:\.\d+)?)\s*%\s*(?:z|of)\s*(\d+(?:\.\d+)?)$", &mp) {
-        wynP := Number(mp[1]) * Number(mp[2]) / 100.0
-        wynStrP := (wynP = Round(wynP)) ? String(Round(wynP)) : RTrim(RTrim(Format("{:.4f}", wynP), "0"), ".")
-        return mp[1] "% z " mp[2] " = " wynStrP
-    }
-    ; 3. Zapis "350 + 15%" lub "350 - 15%"
-    if RegExMatch(t, "^(\d+(?:\.\d+)?)\s*([\+\-])\s*(\d+(?:\.\d+)?)\s*%$", &mp2) {
+    ; 2. Procenty: "20% z 350", "350 + 15%", "350 * 20%"
+    if RegExMatch(t, "i)^((?:\d+(?:\.\d+)?|\.\d+))\s*%\s*(?:z|of)\s*((?:\d+(?:\.\d+)?|\.\d+))$", &mp)
+        return mp[1] "% z " mp[2] " = " FormatujLiczbeAI(Number(mp[1]) * Number(mp[2]) / 100.0)
+    if RegExMatch(t, "^((?:\d+(?:\.\d+)?|\.\d+))\s*([\+\-])\s*((?:\d+(?:\.\d+)?|\.\d+))\s*%$", &mp2) {
         bazaP := Number(mp2[1]), deltaP := bazaP * Number(mp2[3]) / 100.0
-        wynP2 := (mp2[2] = "+") ? (bazaP + deltaP) : (bazaP - deltaP)
-        wynStrP2 := (wynP2 = Round(wynP2)) ? String(Round(wynP2)) : RTrim(RTrim(Format("{:.4f}", wynP2), "0"), ".")
-        return mp2[1] " " mp2[2] " " mp2[3] "% = " wynStrP2
+        return mp2[1] " " mp2[2] " " mp2[3] "% = " FormatujLiczbeAI(mp2[2] = "+" ? (bazaP + deltaP) : (bazaP - deltaP))
     }
+    if RegExMatch(t, "^((?:\d+(?:\.\d+)?|\.\d+))\s*[*×xX]\s*((?:\d+(?:\.\d+)?|\.\d+))\s*%$", &mp3)
+        return mp3[1] " * " mp3[2] "% = " FormatujLiczbeAI(Number(mp3[1]) * Number(mp3[2]) / 100.0)
 
     t := StrReplace(StrReplace(StrReplace(StrReplace(t, "×", "*"), "÷", "/"), "X", "*"), "x", "*")
-    if !RegExMatch(t, "^[\d\.\s\+\-\*\/\(\)]+$") || !RegExMatch(t, "[\+\-\*\/]")
+    if !RegExMatch(t, "^[\d\.\s\+\-\*\/\^\(\)]+$") || !RegExMatch(t, "[\+\-\*\/\^]")
         return ""
+    ; Mnożenie niejawne: "2(3+4)" -> "2*(3+4)"
+    t := RegExReplace(t, "(\d)\s*\(", "$1*(")
+    t := RegExReplace(t, "\)\s*\(", ")*(")
 
-    ; Rozwijaj nawiasy od najbardziej zagnieżdżonych
     rob := t
     Loop 24 {
         if !RegExMatch(rob, "\(([^\(\)]+)\)", &mPar)
@@ -13353,7 +13738,7 @@ ObliczWyrazenieMatematyczneAI(tekst) {
         pod := ObliczBezNawiasowAI(mPar[1])
         if !pod.ok
             return pod.err
-        rob := SubStr(rob, 1, mPar.Pos - 1) . String(pod.val) . SubStr(rob, mPar.Pos + mPar.Len)
+        rob := SubStr(rob, 1, mPar.Pos - 1) . Format("{:.12g}", pod.val) . SubStr(rob, mPar.Pos + mPar.Len)
     }
     if (InStr(rob, "(") || InStr(rob, ")"))
         return ""
@@ -13361,8 +13746,7 @@ ObliczWyrazenieMatematyczneAI(tekst) {
     res := ObliczBezNawiasowAI(rob)
     if !res.ok
         return res.err
-    wynStr := (res.val = Round(res.val)) ? String(Round(res.val)) : RTrim(RTrim(Format("{:.4f}", res.val), "0"), ".")
-    return t " = " wynStr
+    return t " = " FormatujLiczbeAI(res.val)
 }
 
 WykonajAutoNapraweAI() {
@@ -13384,9 +13768,8 @@ WykonajAutoNapraweAI() {
     ZarejestrujSkrotY(skrotY, aktywnyY)
     ZarejestrujSkrotR(skrotR, aktywnyR)
     ZarejestrujSkrotL(skrotL, aktywnyL)
-    naprawy.Push("Przeładowano globalne hooki skrótów (Y/R/L)")
 
-    if (folderAktualizacji != "" && !DirExist(folderAktualizacji)) {
+    if (folderAktualizacji != "" && !DirExist(folderAktualizacji) && RegExMatch(folderAktualizacji, "^([A-Za-z]:\\)", &mDrv) && DirExist(mDrv[1])) {
         try {
             DirCreate(folderAktualizacji)
             naprawy.Push("Utworzono brakujący folder aktualizacji: " folderAktualizacji)
@@ -13415,23 +13798,28 @@ WykonajAutoNapraweAI() {
     OdswiezStatusBazy()
     LogujZdarzenie("OK", "YT Nexus AI Auto-Naprawa: wykonano " naprawy.Length " operacji")
     PokazHUD("Auto-Naprawa zakończona (" naprawy.Length ")", PobierzPaleteMotywu().autoAccent)
-    return { lista: naprawy, podsumowanie: naprawy.Length " naprawionych pozycji" }
+    if (naprawy.Length = 0)
+        naprawy.Push("Wszystko wygląda dobrze — odświeżono skróty Y/R/L")
+    return { lista: naprawy, podsumowanie: naprawy.Length " sprawdzonych/naprawionych pozycji" }
 }
 
 ; ============================================================
 ; JAWNE ZGŁASZANIE BŁĘDÓW / POMYSŁÓW (GITHUB ISSUES, ZERO IP)
 ; ============================================================
-AnonimizujSciezkeDoZgloszenia(tekst) {
-    s := SanityzujLog(tekst)
+AnonimizujSciezkeDoZgloszenia(tekst, zachowajLinie := false) {
+    s := zachowajLinie ? SanityzujTekstWieloliniowy(tekst) : SanityzujLog(tekst)
     for par in [
         [EnvGet("LOCALAPPDATA"), "%LOCALAPPDATA%"],
         [EnvGet("APPDATA"), "%APPDATA%"],
         [EnvGet("USERPROFILE"), "%USERPROFILE%"]
     ] {
-        if (par[1] != "")
-            s := RegExReplace(s, "i)" RegExReplace(par[1], "([\\^$.|?*+()\[\]{}])", "\$1"), par[2])
+        if (par[1] != "") {
+            escP := RegExReplace(par[1], "([\\^$.|?*+()\[\]{}])", "\$1")
+            s := RegExReplace(s, "i)" escP "(?=[\\/\s\x22\x27]|$)", par[2])
+        }
     }
-    s := RegExReplace(s, "i)([A-Za-z]:\\Users\\)[^\\/\s]+", "$1<uzytkownik>")
+    s := RegExReplace(s, "i)([A-Za-z]:\\Users\\)[^\\/\x22\x27\r\n]+(?=[\\/])", "$1<uzytkownik>")
+    s := RegExReplace(s, "i)([A-Za-z]:\\Users\\)[^\\/\s\x22\x27\r\n]+", "$1<uzytkownik>")
     return s
 }
 
@@ -13469,9 +13857,9 @@ OdswiezPodgladZgloszeniaAI() {
     rep := ZbudujZgloszenieGitHub(opis, aiReportTyp, aiReportLogs)
     typOpis := (aiReportTyp = "idea") ? "Pomysł" : ((aiReportTyp = "question") ? "Pytanie" : "Błąd")
     logInfo := aiReportLogs ? "z oczyszczonymi logami" : "bez logów"
-    UstawWynikAI(rep.body "`n`n---`nTytuł zgłoszenia: " rep.title,
-        "Podgląd zgłoszenia (" typOpis ", " logInfo ") — sam klikasz Submit na GitHubie",
-        "Zero zbierania IP • jawny formularz GitHub Issues", false)
+    UstawWynikAI(rep.body "`n`n---`nTytuł: " rep.title,
+        "Podgląd gotowy (" typOpis ", " logInfo ") — sprawdź i kliknij 'Otwórz na GitHubie'",
+        "Zero zbierania IP • pełna kontrola przed wysłaniem", false)
 }
 
 ZbudujZgloszenieGitHub(opis, typ := "bug", dolaczLogi := false) {
@@ -13488,22 +13876,22 @@ ZbudujZgloszenieGitHub(opis, typ := "bug", dolaczLogi := false) {
         pref := "[Pytanie] "
     }
 
-    czystyOpis := Trim(AnonimizujSciezkeDoZgloszenia(opis))
+    czystyOpis := Trim(AnonimizujSciezkeDoZgloszenia(opis, true))
     jednaLinia := Trim(RegExReplace(czystyOpis, "\s+", " "))
-    tytulBody := (jednaLinia != "") ? SubStr(jednaLinia, 1, 64) : ((typ = "idea") ? "Propozycja nowej funkcji" : ((typ = "question") ? "Pytanie dotyczące aplikacji" : "Opis problemu z aplikacją"))
+    tytulBody := (jednaLinia != "") ? SubStr(jednaLinia, 1, 64) : ((typ = "idea") ? "Pomysł na ulepszenie aplikacji" : ((typ = "question") ? "Pytanie o działanie aplikacji" : "Coś nie działa poprawnie"))
     tytul := pref . tytulBody
 
-    body := "### Opis`n"
-    body .= (czystyOpis != "" ? czystyOpis : "(Wpisz tutaj, co nie działa lub co chciałbyś zmienić)") "`n`n"
-    body .= "### Środowisko (bez danych osobowych i bez IP)`n"
+    body := "### Co się dzieje?`n"
+    body .= (czystyOpis != "" ? czystyOpis : "(Napisz krótko, co próbowałeś zrobić i co poszło nie tak — albo jaki masz pomysł.)") "`n`n"
+    body .= "### Podstawowe informacje (bez danych osobowych i bez IP)`n"
     body .= "- Wersja: ``v" APP_VERSION "```n"
-    body .= "- System: Windows " A_OSVersion " (skalowanie " Round(scale * 100) "%)`n"
-    body .= "- Cel / Przeglądarka: " optCelStrona " / " NazwaPrzegladarki(optPrzegladarka) "`n"
-    body .= "- Skróty aktywne: Y=" (aktywnyY ? "ON" : "OFF") ", R=" (aktywnyR ? "ON" : "OFF") ", L=" (aktywnyL ? "ON" : "OFF") "`n"
+    body .= "- System: " PobierzNazweSystemuDoRaportu() " (skalowanie " Round(scale * 100) "%)`n"
+    body .= "- Strona / Przeglądarka: " optCelStrona " / " NazwaPrzegladarki(optPrzegladarka) "`n"
+    body .= "- Aktywne skróty: Y=" (aktywnyY ? "ON" : "OFF") ", R=" (aktywnyR ? "ON" : "OFF") ", L=" (aktywnyL ? "ON" : "OFF") "`n"
     body .= "- Motyw / Głośność: " optMotyw " / " (optGlosnosc20 ? (optGlosnoscPoziom "%") : "OFF") "`n"
 
     if dolaczLogi {
-        body .= "`n### Logi konsoli (oczyszczone z sekretów i ścieżek użytkownika)`n"
+        body .= "`n### Ostatnie logi konsoli (bez kluczy API i ścieżek użytkownika)`n"
         body .= "``````text`n"
         if (logLista.Length = 0) {
             body .= "(brak wpisów w konsoli)`n"
@@ -13511,13 +13899,14 @@ ZbudujZgloszenieGitHub(opis, typ := "bug", dolaczLogi := false) {
             st := Max(1, logLista.Length - 14)
             Loop (logLista.Length - st + 1) {
                 it := logLista[st + A_Index - 1]
-                body .= "[" it.czas "] [" it.typ "] " AnonimizujSciezkeDoZgloszenia(it.tekst) "`n"
+                liniaLog := StrReplace(AnonimizujSciezkeDoZgloszenia(it.tekst), "``````", "'''")
+                body .= "[" it.czas "] [" it.typ "] " liniaLog "`n"
             }
         }
         body .= "```````n"
     }
 
-    body .= "`n---`n*Zgłoszenie utworzone lokalnie i wysłane ręcznie przez użytkownika. Aplikacja nie zbiera adresu IP ani danych w tle.*"
+    body .= "`n---`n*Zgłoszenie przygotowane lokalnie — przed wysłaniem możesz je jeszcze poprawić na GitHubie. Aplikacja nie zbiera adresu IP ani żadnych danych w tle.*"
 
     baseUrl := "https://github.com/" GITHUB_REPO "/issues/new?labels=" KodujUrlRFC3986(etyk) "&title=" KodujUrlRFC3986(tytul)
     fullUrl := baseUrl "&body=" KodujUrlRFC3986(body)
@@ -13536,7 +13925,7 @@ OtworzZgloszenieGitHub() {
     if (opis = "") {
         OdtworzDzwiekUI("warn")
         OdswiezPodgladZgloszeniaAI()
-        PokazHUD("Opisz najpierw błąd lub pomysł w górnym polu", 0xFFFBBF24)
+        PokazHUD("Napisz krótko, co chcesz zgłosić w górnym polu", 0xFFFBBF24)
         if aiPoleWejscie
             try aiPoleWejscie.Focus()
         return
@@ -13551,7 +13940,7 @@ OtworzZgloszenieGitHub() {
             aiCopyFlash := 1.0
         }
     }
-    if !CzyDozwolonyUrlSieciowy(rep.url, "github") {
+    if !CzyDozwolonyUrlSieciowy(rep.url, "github-issue") {
         OdtworzDzwiekUI("warn")
         PokazHUD("Nie udało się zbudować bezpiecznego adresu zgłoszenia", 0xFFF43F5E)
         return
@@ -13665,19 +14054,8 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
         return
     }
 
-    ; 4b. Jeśli podłączono Gemini API lub Ollama -> najpierw sprawdź proste komendy, albo wyślij prosto do LLM!
-    if (uzyjCloudJesliMozliwe && optGeminiApiKey != "") {
-        if WyslijZapytanieGeminiAsync(opis, "chat") {
-            if dzwiek
-                OdtworzDzwiekUI("check")
-            return
-        }
-    }
-
-    ; 4c. Silnik Lokalny Offline (prawdziwe wykonywanie poleceń, kalkulator, baza YT, karty UIA, inspekcja kodu!)
+    ; 4b. Najpierw błyskawicznie wykonaj kalkulator i proste komendy lokalnie (działa od razu nawet bez sieci!)
     low := StrLower(opis)
-
-    ; Kalkulator matematyczny
     wynMat := ObliczWyrazenieMatematyczneAI(opis)
     if (wynMat != "") {
         if dzwiek {
@@ -13685,14 +14063,14 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
             OdtworzDzwiekUI("preset")
         }
         aiPoleWejscie.Value := ""
-        DopiszDoCzatuAI(opis, "Wynik obliczenia: " wynMat, "Obliczono wyrażenie", "Kalkulator lokalny")
+        prefMat := InStr(wynMat, "=") ? "Wynik: " : ""
+        DopiszDoCzatuAI(opis, prefMat . wynMat, "Obliczono lokalnie", "Kalkulator")
         return
     }
 
-    ; Bezpośrednie polecenia sterujące aplikacją
     wykonaneAkcje := WykonajPoleceniaNaturalneAI(opis)
     if (wykonaneAkcje.Length > 0) {
-        odpAk := "Wykonano na żywo w aplikacji:`n"
+        odpAk := "Gotowe! Zmieniono w aplikacji:`n"
         for ak in wykonaneAkcje
             odpAk .= "  + " ak "`n"
         if dzwiek {
@@ -13700,8 +14078,19 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
             OdtworzDzwiekUI("update")
         }
         aiPoleWejscie.Value := ""
-        DopiszDoCzatuAI(opis, odpAk, "Wykonano " wykonaneAkcje.Length " akcji w aplikacji", "NLU Executor • Zapisano ustawienia")
+        DopiszDoCzatuAI(opis, odpAk, "Wykonano " wykonaneAkcje.Length " akcji", "Ustawienia zapisane")
         return
+    }
+
+    ; 4c. Jeśli podłączono Gemini API lub Ollama -> wyślij pytanie do modelu w chmurze / lokalnie!
+    cloudErrNota := ""
+    if (uzyjCloudJesliMozliwe && optGeminiApiKey != "") {
+        if WyslijZapytanieGeminiAsync(opis, "chat") {
+            if dzwiek
+                OdtworzDzwiekUI("check")
+            return
+        }
+        cloudErrNota := "`n`n(Uwaga: nie udało się uruchomić zapytania do modelu AI — odpowiadam lokalnie.)"
     }
 
     ; Zapytania o otwarte karty (REALNY SKAN UIA!)
@@ -13765,8 +14154,9 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
             aiGenFlash := 1.0
             OdtworzDzwiekUI("click")
         }
-        aiPoleWejscie.Value := ""
-        DopiszDoCzatuAI(opis, odpP, "Gotowy na polecenie lub podłączenie Gemini API", "Tryb lokalny")
+        if (RegExMatch(low, "^(hej|cześć|czesc|siema|elo|hi|hello|test|ping)$"))
+            aiPoleWejscie.Value := ""
+        DopiszDoCzatuAI(opis, odpP . cloudErrNota, "Gotowy na kolejne pytanie", "Asystent lokalny")
         return
     }
 
@@ -13796,7 +14186,7 @@ UruchomZapytanieAI(dzwiek := true, uzyjCloudJesliMozliwe := true) {
         OdtworzDzwiekUI("preset")
     }
     aiPoleWejscie.Value := ""
-    DopiszDoCzatuAI(opis, odp, "Wskazówka lokalna: " analiza.katStr, "Pomoc • " analiza.katStr)
+    DopiszDoCzatuAI(opis, odp . cloudErrNota, "Wskazówka lokalna: " analiza.katStr, "Pomoc • " analiza.katStr)
 }
 
 KopiujPromptAI() {
@@ -13804,6 +14194,12 @@ KopiujPromptAI() {
     if !aiPoleWynik
         return
     txt := Trim(aiPoleWynik.Value)
+    global aiTryb, aiReportTyp, aiReportLogs, aiPoleWejscie
+    if (aiTryb = "report") {
+        opisR := aiPoleWejscie ? Trim(aiPoleWejscie.Value) : ""
+        repR := ZbudujZgloszenieGitHub(opisR, aiReportTyp, aiReportLogs)
+        txt := repR.body
+    }
     if (txt = "") {
         UruchomZapytanieAI(false, false)
         txt := Trim(aiPoleWynik.Value)
@@ -13844,10 +14240,12 @@ SprawdzZdrowieAplikacjiAI() {
 
 AnalizujIntencjeAI(opisUzytkownika, tryb, bledy, ostrz) {
     szuk := StrLower(opisUzytkownika)
+    if (tryb = "diag") {
     for b in bledy
         szuk .= " " StrLower(b.tekst)
     for w in ostrz
         szuk .= " " StrLower(w.tekst)
+    }
 
     ma := (wz) => (RegExMatch(szuk, "i)" wz) > 0)
     kategorie := [], hipotezy := [], kroki := []
@@ -13917,9 +14315,13 @@ DiagnozujBledyKonsoli(bledyLista) {
             dodajDiag("baza", "Baza filmów YT dla skrótu R jest pusta — wklej link YouTube w prawej kolumnie.")
         if InStr(low, "aktualizacj") || InStr(low, "folderu aktualizacji") || InStr(low, "paczka")
             dodajDiag("update", "Problem z folderem aktualizacji lub pobieraną paczką — kliknij Auto-Naprawa.")
-        if InStr(low, "gemini api")
+        else if InStr(low, "ollama")
+            dodajDiag("ollama", "Brak odpowiedzi lokalnej Ollamy — upewnij się, że Ollama działa na 127.0.0.1:11434 i model jest pobrany.")
+        else if InStr(low, "gemini api")
             dodajDiag("gemini", "Błąd połączenia lub klucza Gemini API — sprawdź klucz w przycisku Klucz Gemini.")
-        if InStr(low, "nie udało się") || InStr(low, "błąd")
+        else if InStr(low, "altgr") || InStr(low, "zajęty") || InStr(low, "nieobsługiwana kombinacja")
+            dodajDiag("hotkey", "Problem ze skrótem klawiszowym — wybierz inną kombinację (np. Ctrl+Alt+Y) i unikaj prawego Alt (AltGr).")
+        else if InStr(low, "nie udało się") || InStr(low, "błąd")
             dodajDiag("gen_" b.czas, "Błąd o " b.czas ": '" b.tekst "'.")
     }
     return diag
@@ -14007,7 +14409,7 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
         MieszajKolor(pal.glassBg, (0x9C << 24) | (pal.accent1 & 0xFFFFFF), hMod),
         MieszajKolor(pal.cardBorder, 0xE8FFFFFF, hMod), 1.0)
     RysujIkoneWektorowaAI(g, "chip", modX + 16.0, my + 33.0 - 1.1 * hMod, pal.accent3, 4.6)
-    modTxt := czyOl ? "Local LLM" : (maKlucz ? (optGeminiModel = "gemini-2.5-pro" ? "2.5 Pro" : "2.5 Flash") : "Lokalny")
+    modTxt := czyOl ? "Ollama" : (maKlucz ? (optGeminiModel = "gemini-3.8-flash" ? "3.8 Flash" : (optGeminiModel = "gemini-2.5-flash-lite" ? "2.5 Lite" : "3.5 Lite")) : "Lokalny")
     RysujTekst(g, modTxt, modX + 24, my + 19 - 1.1 * hMod, modW - 30, 28, czcionki["tiny"], 0xFFF8FAFC, formaty["center"])
     hbs.Push({ id: "aiBtnModel", x: modX, y: my + 19, w: modW, h: 28 })
 
@@ -14022,9 +14424,9 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
         (0x74 << 24) | (pal.glassBg & 0xFFFFFF), (0x44 << 24) | (pal.cardBorder & 0xFFFFFF), 1.0)
 
     static aiTryby := [
-        { id: "chat",   etyk: "Asystent",             ico: "spark",  wFrac: 0.31 },
-        { id: "diag",   etyk: "Diagnoza",             ico: "pulse",  wFrac: 0.31 },
-        { id: "report", etyk: "Zgłoś błąd / pomysł",  ico: "export", wFrac: 0.38 }
+        { id: "chat",   etyk: "Asystent",             ico: "spark",  wFrac: 0.33 },
+        { id: "diag",   etyk: "Diagnoza",             ico: "pulse",  wFrac: 0.33 },
+        { id: "report", etyk: "Zgłoś problem",        ico: "export", wFrac: 0.34 }
     ]
     tGap := 4.0
     tAvail := geo.inCardW - 8.0 - tGap * (aiTryby.Length - 1)
@@ -14058,7 +14460,7 @@ RysujModalAI(g, pal, pulse, mixA, eased, hovOf, hbs) {
     ; 3. KARTA WEJŚCIOWA (ASYSTENT / DIAGNOZA: szybkie akcje | ZGŁOŚ BŁĄD: typ + jawna zgoda na logi)
     RysujZaokraglonyRect(g, geo.inCardX, geo.inCardY, geo.inCardW, geo.inCardH, 16, pal.cardBg, pal.cardBorder, 1.1)
     if (aiTryb = "report") {
-        RysujTekst(g, "Opisz błąd, pomysł lub uwagę", geo.inCardX + 14, geo.inCardY + 6, Max(160, geo.inCardW - 340), 22, czcionki["pill"], 0xFFF8FAFC, formaty["leftM"])
+        RysujTekst(g, "Napisz, co poprawić lub zgłosić", geo.inCardX + 14, geo.inCardY + 6, Max(160, geo.inCardW - 340), 22, czcionki["pill"], 0xFFF8FAFC, formaty["leftM"])
         static repChips := [
             { id: "bug",      etyk: "Błąd",    w: 62 },
             { id: "idea",     etyk: "Pomysł",  w: 72 },
