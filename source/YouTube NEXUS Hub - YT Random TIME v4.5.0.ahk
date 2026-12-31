@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.4.5.0
-;@Ahk2Exe-SetProductVersion 4.4.5.0
+;@Ahk2Exe-SetVersion 4.5.0.0
+;@Ahk2Exe-SetProductVersion 4.5.0.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,7 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.4.5"
+APP_VERSION := "4.5.0"
 APP_EDITION := ""
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
@@ -11640,7 +11640,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.4.5
+; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.5.0
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista

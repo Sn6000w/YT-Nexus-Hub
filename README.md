@@ -4,7 +4,7 @@
 
 <br/><br/>
 
-<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.4.5" height="32"/></a>
+<a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/version.png" alt="Wersja v4.5.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/windows.png" alt="Windows 10 / 11" height="32"/></a>
 <a href="https://www.autohotkey.com/"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/autohotkey.png" alt="AutoHotkey v2.0" height="32"/></a>
 <a href="https://github.com/Sn6000w/YT-Nexus-Hub/releases"><img src="https://raw.githubusercontent.com/Sn6000w/YT-Nexus-Hub/main/assets/badges/releases.png" alt="GitHub Releases" height="32"/></a>
@@ -64,7 +64,7 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 1. Zainstaluj bezpłatny, oficjalnie podpisany cyfrowo **[AutoHotkey v2](https://www.autohotkey.com/)**.
 2. Pobierz najnowszy plik ZIP ze strony **[Releases](https://github.com/Sn6000w/YT-Nexus-Hub/releases/latest)** i rozpakuj archiwum.
-3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.4.5.ahk`** (albo uruchom lekki `Zainstaluj_YT_Nexus.bat`, który odpali ten sam skrypt z parametrem `/install`). Ikona aplikacji (`yt_nexus.ico`) znajduje się w tej samej paczce i jest automatycznie używana w zasobniku, na pasku zadań i na skrótach.
+3. Kliknij dwukrotnie **`YouTube NEXUS Hub - YT Random TIME v4.5.0.ahk`** (albo uruchom lekki `Zainstaluj_YT_Nexus.bat`, który odpali ten sam skrypt z parametrem `/install`). Ikona aplikacji (`yt_nexus.ico`) znajduje się w tej samej paczce i jest automatycznie używana w zasobniku, na pasku zadań i na skrótach.
 
 > **Wymagania:** Windows 10 lub Windows 11 + bezpłatny **[AutoHotkey v2](https://www.autohotkey.com/)**. Wszystkie pliki `.bat` w paczce (`Zainstaluj_YT_Nexus.bat`, `Ustaw_Folder_Update.bat`) są lekkimi launcherami — nie zawierają PowerShella, `reg add`, `taskkill` ani kompilacji `.exe` w `%TEMP%`.
 
@@ -97,7 +97,7 @@ Jedno kliknięcie lub skrót klawiszowy przełącza Cię na film, losuje ciekawy
 
 Projekt jest **w 100% otwarty** — cały kod źródłowy leży jawnie w folderze [`source/`](source/) i można go przejrzeć linijka po linijce. Ponieważ aplikacja jest darmowym projektem bez płatnego certyfikatu podpisu cyfrowego (EV/OV Code Signing) i legalnie korzysta ze skrótów klawiszowych (`InstallKeybdHook`), niektóre skanery heurystyczne (np. Bitdefender, Malwarebytes) potrafią zgłosić **fałszywy alarm**.
 
-W wersjach **v4.1.0–v4.4.5** usunęliśmy z `Zainstaluj_YT_Nexus.bat` i `Ustaw_Folder_Update.bat` PowerShella, `reg add`, `taskkill`, `attrib` oraz kompilowanie `.exe` w `%TEMP%`. Najpewniejszym sposobem jest uruchamianie pliku `.ahk` przez oficjalnie podpisany **`AutoHotkey64.exe`**. Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do jego producenta (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
+W wersjach **v4.1.0–v4.5.0** usunęliśmy z `Zainstaluj_YT_Nexus.bat` i `Ustaw_Folder_Update.bat` PowerShella, `reg add`, `taskkill`, `attrib` oraz kompilowanie `.exe` w `%TEMP%`. Najpewniejszym sposobem jest uruchamianie pliku `.ahk` przez oficjalnie podpisany **`AutoHotkey64.exe`**. Jeśli Twój antywirus nadal oznacza niepodpisany plik `.bat` lub samodzielnie zbudowany `.exe`, możesz zgłosić fałszywy alarm do jego producenta (Bitdefender / Malwarebytes / Microsoft Security Intelligence).
 
 </details>
 

@@ -4,6 +4,11 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.5.0 — 2026-12-31
+- **Obsługa nazewnictwa `YT Nexus <WERSJA> - <Wariant>.zip` i porządki w wersjonowaniu:**
+  - Usprawniono spójność skanowania lokalnego folderu aktualizacji oraz podbito wersję wydania do `v4.5.0`.
+  - Odświeżono badge wersji w `README.md` (`assets/badges/version.png`) do `v4.5.0`.
+
 ## v4.4.5 — 2026-12-31
 - **Obsługa wariantów paczek w lokalnym folderze aktualizacji:**
   - Dodano rozpoznawanie opcjonalnych wariantów lokalnych paczek ZIP tej samej wersji (`APP_EDITION`) oraz deterministyczny priorytet podczas skanowania folderu aktualizacji (bez ryzyka pętli przeładowań).
