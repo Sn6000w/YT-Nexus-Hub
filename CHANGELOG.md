@@ -4,6 +4,11 @@ Lista zmian dla użytkowników aplikacji. Najnowszą wersję zawsze pobierzesz w
 
 ---
 
+## v4.4.5 — 2026-12-31
+- **Obsługa wariantów paczek w lokalnym folderze aktualizacji:**
+  - Dodano rozpoznawanie opcjonalnych wariantów lokalnych paczek ZIP tej samej wersji (`APP_EDITION`) oraz deterministyczny priorytet podczas skanowania folderu aktualizacji (bez ryzyka pętli przeładowań).
+  - Odświeżono badge wersji w `README.md` (`assets/badges/version.png`) do `v4.4.5`.
+
 ## v4.4.0 — 2026-12-30
 - **Ikona aplikacji na każdym komputerze (`yt_nexus.ico`):**
   - Dołączono oficjalną wielowarstwową ikonę `yt_nexus.ico` (`256×256` PNG + `128 / 64 / 48 / 32 / 24 / 16` 32-bit DIB) bezpośrednio do paczki ZIP (7 płaskich plików), do `source/yt_nexus.ico` oraz do instalatora Inno Setup (`SetupIconFile=yt_nexus.ico` + `[Files]`).

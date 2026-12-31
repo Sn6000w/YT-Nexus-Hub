@@ -1,15 +1,15 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title YT Nexus Hub v4.4.0 - Budowanie EXE i Instalatora
+title YT Nexus Hub v4.4.5 - Budowanie EXE i Instalatora
 
-set "AHK_SRC=%~dp0YouTube NEXUS Hub - YT Random TIME v4.4.0.ahk"
+set "AHK_SRC=%~dp0YouTube NEXUS Hub - YT Random TIME v4.4.5.ahk"
 set "BUILD_DIR=%~dp0build"
 set "OUT_EXE=%BUILD_DIR%\YT_Nexus_Hub.exe"
-set "ISS_FILE=%~dp0YT_Nexus_Installer_v4.4.0.iss"
+set "ISS_FILE=%~dp0YT_Nexus_Installer_v4.4.5.iss"
 
 echo ============================================================
-echo   YT Nexus Hub v4.4.0 - Generator EXE oraz Setup.exe
+echo   YT Nexus Hub v4.4.5 - Generator EXE oraz Setup.exe
 echo ============================================================
 echo.
 
@@ -105,7 +105,7 @@ if not exist "%OUT_EXE%" (
 echo [OK] Zbudowano: %OUT_EXE%
 echo.
 
-REM 2. Szukanie Inno Setup (ISCC.exe) do budowy YT_Nexus_Setup_v4.4.0.exe
+REM 2. Szukanie Inno Setup (ISCC.exe) do budowy YT_Nexus_Setup_v4.4.5.exe
 set "ISCC="
 for %%K in (
     "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1"
@@ -134,7 +134,7 @@ if not defined ISCC (
     echo Masz juz gotowe EXE w folderze "build\YT_Nexus_Hub.exe"!
     echo Mozesz je od razu zainstalowac klikajac "Zainstaluj_YT_Nexus.bat",
     echo albo doinstalowac Inno Setup 6 ^(jrsoftware.org^) i odpalic ten skrypt ponownie,
-    echo zeby dostac pojedynczy plik Output\YT_Nexus_Setup_v4.4.0.exe.
+    echo zeby dostac pojedynczy plik Output\YT_Nexus_Setup_v4.4.5.exe.
     echo.
     pause
     exit /b 0
@@ -146,7 +146,7 @@ if not exist "%ISS_FILE%" (
     exit /b 1
 )
 
-echo [2/2] Budowanie instalatora Output\YT_Nexus_Setup_v4.4.0.exe...
+echo [2/2] Budowanie instalatora Output\YT_Nexus_Setup_v4.4.5.exe...
 "%ISCC%" "%ISS_FILE%"
 if errorlevel 1 (
     echo [BLAD] Nie udalo sie zbudowac instalatora Inno Setup.
@@ -156,6 +156,6 @@ if errorlevel 1 (
 
 echo.
 echo ============================================================
-echo   GOTOWE! Instalator: Output\YT_Nexus_Setup_v4.4.0.exe
+echo   GOTOWE! Instalator: Output\YT_Nexus_Setup_v4.4.5.exe
 echo ============================================================
 pause

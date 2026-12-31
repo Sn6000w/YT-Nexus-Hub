@@ -1,13 +1,13 @@
 @echo off
 chcp 65001 >nul
 setlocal DisableDelayedExpansion
-title YT Nexus Hub v4.4.0 - Wybor folderu aktualizacji
+title YT Nexus Hub v4.4.5 - Wybor folderu aktualizacji
 
-set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v4.4.0.ahk"
+set "SRC_AHK=%~dp0YouTube NEXUS Hub - YT Random TIME v4.4.5.ahk"
 set "SRC_EXE=%~dp0build\YT_Nexus_Hub.exe"
 
 echo ============================================================
-echo   YT Nexus Hub v4.4.0 - Wybor folderu (np. YT Nexus 4.4.5.zip)
+echo   YT Nexus Hub v4.4.5 - Wybor folderu (np. YT Nexus 4.5.0.zip)
 echo ============================================================
 echo.
 

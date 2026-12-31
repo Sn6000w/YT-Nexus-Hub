@@ -1,6 +1,6 @@
 #Requires AutoHotkey v2.0
-;@Ahk2Exe-SetVersion 4.4.0.0
-;@Ahk2Exe-SetProductVersion 4.4.0.0
+;@Ahk2Exe-SetVersion 4.4.5.0
+;@Ahk2Exe-SetProductVersion 4.4.5.0
 ;@Ahk2Exe-SetProductName YT Nexus Hub
 ;@Ahk2Exe-SetDescription YouTube NEXUS Hub - YT Random TIME
 #SingleInstance Off
@@ -11,7 +11,8 @@ ProcessSetPriority "High"
 SetWinDelay 0
 SetKeyDelay 10, 15
 
-APP_VERSION := "4.4.0"
+APP_VERSION := "4.4.5"
+APP_EDITION := ""
 APP_TITLE := "YT Nexus Hub v" APP_VERSION
 hGdipLib := 0
 hMsimgLib := 0
@@ -9294,6 +9295,22 @@ OdczytajWersjeZPlikuAhk(sciezka) {
     return ""
 }
 
+OdczytajCzyEdycjaAdminAhk(sciezka) {
+    f := 0
+    try {
+        f := FileOpen(sciezka, "r", "UTF-8")
+        if !f
+            return false
+        t := f.Read(2500)
+        if (!InStr(t, "#Requires AutoHotkey v2") || !InStr(t, "YT Nexus Hub"))
+            return false
+        return (RegExMatch(t, 'APP_EDITION\s*:=\s*"Admin"') != 0)
+    } finally {
+        if f
+            try f.Close()
+    }
+    return false
+}
 UruchomNowszySkryptJesliIstnieje() {
     global APP_VERSION
     if !A_IsCompiled
@@ -10251,7 +10268,7 @@ ZakonczFazeSprawdzaniaUpdate() {
 }
 
 WykonajSkanAktualizacji(recznie := false) {
-    global APP_VERSION, regUstawienia, nazwaFolderuUpdate, folderAktualizacji, ostatniSprawdzonyPlik, autoUpdateWToku
+    global APP_VERSION, APP_EDITION, regUstawienia, nazwaFolderuUpdate, folderAktualizacji, ostatniSprawdzonyPlik, autoUpdateWToku
     global updAnimTryb, updAnimT, updAnimPhase, updOczekujacyPlik, updOczekujacaWersja
     global oknoOtwarte, oknoZminimalizowane, ostatniInterwalAnim
 
@@ -10289,6 +10306,8 @@ WykonajSkanAktualizacji(recznie := false) {
     najnowszaWersja := APP_VERSION
     najnowszyPlik := ""
     najPrio := 0 ; Priorytet przy tej samej wersji: 3=.exe, 2=.zip, 1=.ahk
+    najAdmPrio := 0
+    czyTenAdmin := (APP_EDITION = "Admin")
 
     ; Skanowanie rekurencyjne (.exe, .zip oraz .ahk) — wykrywa także rozpakowane podfoldery
     Loop Files, folderAktualizacji "\*.exe", "R" {
@@ -10307,15 +10326,19 @@ WykonajSkanAktualizacji(recznie := false) {
     }
 
     Loop Files, folderAktualizacji "\*.zip", "R" {
-        if !InStr(StrLower(A_LoopFileName), "nexus")
+        lowZ := StrLower(A_LoopFileName)
+        if !InStr(lowZ, "nexus")
             continue
         ver := WyciagnijWersjeZNazwy(A_LoopFileName)
         if (ver != "") {
+            admP := InStr(lowZ, "admin") ? 1 : 0
             por := PorownajWersjeSemver(ver, najnowszaWersja)
-            if (por > 0 || (por = 0 && najnowszyPlik != "" && 2 > najPrio)) {
+            jestNowaEdycja := (por = 0 && najnowszyPlik = "" && admP = 1 && !czyTenAdmin && PorownajWersjeSemver(ver, APP_VERSION) = 0)
+            if (por > 0 || jestNowaEdycja || (por = 0 && najnowszyPlik != "" && (2 > najPrio || (2 = najPrio && admP > najAdmPrio)))) {
                 najnowszaWersja := ver
                 najnowszyPlik := A_LoopFileFullPath
                 najPrio := 2
+                najAdmPrio := admP
             }
         }
     }
@@ -10664,7 +10687,7 @@ ZnajdzIkoneDoKompilacji(tempDir, hostExe) {
 }
 
 ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
-    global APP_VERSION, okno, oknoOtwarte, oknoZminimalizowane, skrotY, skrotR, skrotL, skrotStealth, zapisanoPrzyWyjsciu, folderAktualizacji
+    global APP_VERSION, APP_EDITION, okno, oknoOtwarte, oknoZminimalizowane, skrotY, skrotR, skrotL, skrotStealth, zapisanoPrzyWyjsciu, folderAktualizacji
 
     if !RegExMatch(nowaWersja, "^\d+\.\d+\.\d+$") {
         LogujZdarzenie("WARN", "Odrzucono aktualizację — nieprawidłowy numer wersji")
@@ -10792,7 +10815,9 @@ ZastosujAktualizacjeZPliku(sciezkaPliku, nowaWersja) {
                 LogujZdarzenie("WARN", "Plik .ahk z paczki v" nowaWersja " nie jest poprawnym skryptem YT Nexus Hub (AHK v2)")
                 return "skip"
             }
-            if (PorownajWersjeSemver(verWewn, APP_VERSION) <= 0) {
+            porWewn := PorownajWersjeSemver(verWewn, APP_VERSION)
+            nowyJestAdmin := OdczytajCzyEdycjaAdminAhk(nowyAhk)
+            if (porWewn < 0 || (porWewn = 0 && !(nowyJestAdmin && APP_EDITION != "Admin"))) {
                 try DirDelete(tempDir, true)
                 LogujZdarzenie("WARN", "Pominięto paczkę — wewnętrzna wersja (" verWewn ") nie jest nowsza niż v" APP_VERSION)
                 return "skip"
@@ -11615,7 +11640,7 @@ CzyToDocelowaStrona(hwnd) {
 
 
 ; ============================================================
-; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.4.0
+; WBUDOWANY ASYSTENT YT NEXUS AI — ASYSTENT, DIAGNOZA I ZGŁOSZENIA v4.4.5
 ; ============================================================
 PoliczBledyWKonsoli() {
     global logLista
